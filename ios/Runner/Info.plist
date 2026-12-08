@@ -68,5 +68,12 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Biometric Authentication</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allow access to your photo library to select and upload images when needed.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>http</string>
+	</array>
 </dict>
 </plist>

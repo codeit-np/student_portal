@@ -820,11 +820,13 @@ class DashboardView extends StatelessWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        StatusPill(
-                          label: isPending ? "Pending" : "Approved",
-                          color: isPending
-                              ? AppColor.primaryOrange
-                              : AppColor.successGreen,
+                        Flexible(
+                          child: StatusPill(
+                            label: isPending ? "Pending" : "Approved",
+                            color: isPending
+                                ? AppColor.primaryOrange
+                                : AppColor.successGreen,
+                          ),
                         ),
                         const Spacer(),
                         Container(
@@ -837,6 +839,7 @@ class DashboardView extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
                                 Icons.play_circle_fill_rounded,

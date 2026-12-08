@@ -331,11 +331,15 @@ class _ModernCourseCard extends StatelessWidget {
                   color: AppColor.subtitleColor,
                 ),
                 const SizedBox(width: 3),
-                Text(
-                  duration,
-                  style: TextStyle(
-                    fontSize: expandBody ? 11.5 : 12,
-                    color: AppColor.subtitleColor,
+                Flexible(
+                  child: Text(
+                    duration,
+                    style: TextStyle(
+                      fontSize: expandBody ? 11.5 : 12,
+                      color: AppColor.subtitleColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -348,16 +352,21 @@ class _ModernCourseCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                isPending ? "Awaiting Verification" : "Continue Learning",
-                style: TextStyle(
-                  fontSize: expandBody ? 12 : 13,
-                  fontWeight: FontWeight.w700,
-                  color: isPending
-                      ? AppColor.subtitleColor
-                      : AppColor.primaryOrange,
+              Expanded(
+                child: Text(
+                  isPending ? "Awaiting Verification" : "Continue Learning",
+                  style: TextStyle(
+                    fontSize: expandBody ? 12 : 13,
+                    fontWeight: FontWeight.w700,
+                    color: isPending
+                        ? AppColor.subtitleColor
+                        : AppColor.primaryOrange,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 6),
               Icon(
                 isPending
                     ? Icons.hourglass_top_rounded
