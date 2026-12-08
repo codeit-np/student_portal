@@ -25,7 +25,6 @@ class CertificateController extends GetxController {
 
   Future<void> getCertificate(dynamic id) async {
     try {
-      isLoading(true);
       final response = await CertificateService.emailCertificate(id);
       final result = CertificateMessageModel.fromJson(response.data);
       if (result.success == true) {
@@ -45,8 +44,6 @@ class CertificateController extends GetxController {
         title: "Error",
         message: "Failed to send certificate. Please try again.",
       );
-    } finally {
-      isLoading(false);
     }
   }
 }

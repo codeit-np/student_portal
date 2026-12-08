@@ -1,12 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:codeit/controller/order_controller.dart';
 import 'package:codeit/controller/upcoming_class_controller.dart';
 import 'package:codeit/controller/video_controller.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
 import 'package:codeit/widgets/app_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class UpcomingClasses extends GetView<UpcomingClassController> {
@@ -16,7 +15,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(title: const Text("Upcoming Classes")),
+      appBar: AppBar(title: const Text("Upcoming Batches")),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(
@@ -29,7 +28,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
           return const AppEmptyState(
             icon: Icons.event_available_outlined,
             title: "No upcoming batches",
-            subtitle: "Check back soon for new upcoming live classes.",
+            subtitle: "Check back soon for new upcoming batches.",
           );
         }
 
@@ -38,8 +37,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
           onRefresh: () async => controller.getUpcomingClasses(),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final isWide = width >= 700;
+              final isTablet = constraints.maxWidth >= 640;
 
               return SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -55,7 +53,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
                       child: const Column(
                         children: [
                           Text(
-                            'Upcoming Live Classes',
+                            'Upcoming Batches',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 24,
@@ -78,21 +76,8 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
                     ),
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: isWide
-                          ? GridView.builder(
-                              itemCount: classes.length,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    crossAxisSpacing: 16,
-                                    mainAxisSpacing: 16,
-                                    childAspectRatio: 0.72,
-                                  ),
-                              itemBuilder: (context, index) =>
-                                  _buildClassCard(classes[index]),
-                            )
+                      child: isTablet
+                          ? _buildTabletGrid(classes)
                           : ListView.builder(
                               itemCount: classes.length,
                               shrinkWrap: true,
@@ -113,10 +98,74 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
     );
   }
 
-  Widget _buildClassCard(dynamic course) {
-    final orderController = Get.find<OrderController>();
+  Widget _buildTabletGrid(List<dynamic> classes) {
+    final rows = <Widget>[];
+    for (var i = 0; i < classes.length; i += 2) {
+      final first = classes[i];
+      final second = (i + 1 < classes.length) ? classes[i + 1] : null;
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildClassCard(first, expandBody: true)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: second != null
+                      ? _buildClassCard(second, expandBody: true)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+
+  Widget _buildClassCard(dynamic course, {bool expandBody = false}) {
     final title = course.courseName?.toString() ?? 'Course';
     final videoId = course.demoVideoId?.toString() ?? '';
+
+    final details = Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColor.darkNavy,
+              height: 1.25,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+          _infoRow(
+            Icons.calendar_today_outlined,
+            'Starts: ${course.startDate ?? 'N/A'}',
+          ),
+          const SizedBox(height: 6),
+          _infoRow(Icons.videocam_outlined, 'Mode: Online (Google Meet)'),
+          const SizedBox(height: 6),
+          _infoRow(
+            Icons.hourglass_bottom_rounded,
+            'Duration: ${course.courseDuration ?? 'N/A'}',
+          ),
+          const SizedBox(height: 6),
+          _infoRow(
+            Icons.access_time_rounded,
+            'Time: ${course.classTime ?? 'N/A'}',
+          ),
+        ],
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -191,108 +240,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColor.darkNavy,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 12),
-                _infoRow(
-                  Icons.calendar_today_outlined,
-                  'Starts: ${course.startDate ?? 'N/A'}',
-                ),
-                const SizedBox(height: 6),
-                _infoRow(Icons.videocam_outlined, 'Mode: Online (Google Meet)'),
-                const SizedBox(height: 6),
-                _infoRow(
-                  Icons.hourglass_bottom_rounded,
-                  'Duration: ${course.courseDuration ?? 'N/A'}',
-                ),
-                const SizedBox(height: 6),
-                _infoRow(
-                  Icons.access_time_rounded,
-                  'Time: ${course.classTime ?? 'N/A'}',
-                ),
-                const SizedBox(height: 10),
-                StatusPill(
-                  label: course.availableSeats ?? 'Limited Seats',
-                  color: AppColor.primaryOrange,
-                  icon: Icons.people_alt_outlined,
-                ),
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Rs. ${course.offerPrice ?? '0'}',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: AppColor.darkNavy,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              'Rs. ${course.actualPrice ?? '0'}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColor.subtitleColor,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColor.successBg,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '${course.discount ?? ''} off',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColor.successGreen,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        orderController.image.value = null;
-                        orderController.terms.value = false;
-                        Get.toNamed(AppRoutes.checkout, arguments: course);
-                      },
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                      label: const Text('Enroll Now'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          if (expandBody) Expanded(child: details) else details,
           Container(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppColor.borderColor)),

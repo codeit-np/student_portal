@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -6,23 +8,24 @@ class VideoController extends GetxController {
   YoutubePlayerController? _playerController;
   YoutubePlayerController? get playerController => _playerController;
 
+  StreamSubscription<YoutubePlayerValue>? _valueSub;
+  StreamSubscription<YoutubeVideoState>? _videoStateSub;
+
   var currentVideoId = "".obs;
   var currentVideo = Rxn<dynamic>();
   var hasError = false.obs;
-  var errorCode = 0.obs;
   var errorMessage = "".obs;
   var isReady = false.obs;
   var isRetrying = false.obs;
   var playerVersion = 0.obs;
 
   Duration _lastPosition = Duration.zero;
-  int _seekToOnReadySeconds = 0;
 
   /// Extracts a clean 11-char YouTube video ID from either a raw ID or full URL.
   String normalizeVideoId(String rawId) {
     final trimmed = rawId.trim();
     if (trimmed.isEmpty) return "";
-    return YoutubePlayer.convertUrlToId(trimmed) ?? trimmed;
+    return YoutubePlayerController.convertUrlToId(trimmed) ?? trimmed;
   }
 
   void initPlayer(
@@ -39,11 +42,9 @@ class VideoController extends GetxController {
 
     currentVideoId.value = videoId;
     hasError.value = false;
-    errorCode.value = 0;
     errorMessage.value = "";
     isReady.value = false;
     _lastPosition = Duration(seconds: startAtSeconds);
-    _seekToOnReadySeconds = startAtSeconds;
 
     if (videoId.isEmpty) {
       hasError.value = true;
@@ -52,76 +53,69 @@ class VideoController extends GetxController {
       return;
     }
 
-    final controller = YoutubePlayerController(
-      initialVideoId: videoId,
-      flags: YoutubePlayerFlags(
-        autoPlay: true,
+    final controller = YoutubePlayerController.fromVideoId(
+      videoId: videoId,
+      autoPlay: true,
+      startSeconds: startAtSeconds > 0 ? startAtSeconds.toDouble() : null,
+      params: const YoutubePlayerParams(
+        showFullscreenButton: true,
         mute: false,
-        forceHD: false,
         enableCaption: false,
-        controlsVisibleAtStart: true,
-        hideThumbnail: true,
-        useHybridComposition: true,
-        startAt: startAtSeconds,
       ),
+      onLoadError: (loadError) {
+        hasError.value = true;
+        errorMessage.value =
+            "Unable to load video player (${loadError.description}). Tap Retry or open in YouTube.";
+        debugPrint("YouTube load error: ${loadError.description}");
+      },
     );
 
-    controller.addListener(_onPlayerUpdate);
+    _valueSub = controller.stream.listen((value) {
+      if (value.isReady && !isReady.value) {
+        isReady.value = true;
+      }
+
+      if (value.hasError && !hasError.value) {
+        hasError.value = true;
+        errorMessage.value = _mapError(value.error);
+        debugPrint(
+          "YouTube player error (${value.error}) at ${_lastPosition.inSeconds}s for $currentVideoId",
+        );
+      } else if (!value.hasError &&
+          hasError.value &&
+          value.playerState == PlayerState.playing) {
+        hasError.value = false;
+        errorMessage.value = "";
+      }
+    });
+
+    _videoStateSub = controller.videoStateStream.listen((state) {
+      if (state.position > Duration.zero) {
+        _lastPosition = state.position;
+      }
+    });
+
     _playerController = controller;
     playerVersion.value++;
   }
 
-  void _onPlayerUpdate() {
-    final controller = _playerController;
-    if (controller == null) return;
-
-    final value = controller.value;
-
-    if (value.isReady && !isReady.value) {
-      isReady.value = true;
-      if (_seekToOnReadySeconds > 0) {
-        controller.seekTo(Duration(seconds: _seekToOnReadySeconds));
-        _seekToOnReadySeconds = 0;
-      }
-    }
-
-    if (value.position > Duration.zero) {
-      _lastPosition = value.position;
-    }
-
-    if (value.hasError && !hasError.value) {
-      hasError.value = true;
-      errorCode.value = value.errorCode;
-      errorMessage.value = _mapErrorCode(value.errorCode);
-      debugPrint(
-        "YouTube player error (${value.errorCode}) at ${_lastPosition.inSeconds}s for $currentVideoId",
-      );
-    } else if (!value.hasError && hasError.value && value.isPlaying) {
-      hasError.value = false;
-      errorCode.value = 0;
-      errorMessage.value = "";
-    }
-  }
-
-  String _mapErrorCode(int code) {
-    switch (code) {
-      case 2:
+  String _mapError(YoutubeError error) {
+    switch (error) {
+      case YoutubeError.invalidParam:
         return "Invalid video parameter. Please check the video link.";
-      case 5:
+      case YoutubeError.html5Error:
         return "HTML5 player error occurred during playback.";
-      case 100:
+      case YoutubeError.videoNotFound:
         return "This video was not found or has been removed.";
-      case 101:
-      case 150:
-      case 153:
-        return "Embedded playback was interrupted (code $code). Tap Retry or open in YouTube.";
+      case YoutubeError.notEmbeddable:
+        return "Embedded playback was interrupted. Tap Retry or open in YouTube.";
       default:
-        return "Playback error occurred (code $code). Tap Retry to resume.";
+        return "Playback error occurred. Tap Retry to resume.";
     }
   }
 
   /// Switches to another video in-place without destroying the route or leaking controllers.
-  void loadVideo(String rawVideoId, {dynamic videoArg}) {
+  Future<void> loadVideo(String rawVideoId, {dynamic videoArg}) async {
     final videoId = normalizeVideoId(rawVideoId);
     if (videoArg != null) {
       currentVideo.value = videoArg;
@@ -140,14 +134,12 @@ class VideoController extends GetxController {
 
     currentVideoId.value = videoId;
     hasError.value = false;
-    errorCode.value = 0;
     errorMessage.value = "";
     _lastPosition = Duration.zero;
-    _seekToOnReadySeconds = 0;
-    _playerController!.load(videoId);
+    _playerController!.loadVideoById(videoId: videoId);
   }
 
-  /// Re-initializes the WebView player from the last watched timestamp.
+  /// Re-initializes the player from the last watched timestamp.
   Future<void> retryFromLastPosition() async {
     if (currentVideoId.value.isEmpty) return;
     isRetrying.value = true;
@@ -162,25 +154,24 @@ class VideoController extends GetxController {
   }
 
   void _disposeCurrentController() {
+    _valueSub?.cancel();
+    _valueSub = null;
+    _videoStateSub?.cancel();
+    _videoStateSub = null;
+
     final old = _playerController;
     _playerController = null;
     if (old != null) {
-      old.removeListener(_onPlayerUpdate);
-      try {
-        old.pause();
-      } catch (_) {}
-      old.dispose();
+      old.close();
     }
   }
 
   void disposePlayer() {
     _disposeCurrentController();
     hasError.value = false;
-    errorCode.value = 0;
     errorMessage.value = "";
     isReady.value = false;
     _lastPosition = Duration.zero;
-    _seekToOnReadySeconds = 0;
   }
 
   @override

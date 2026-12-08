@@ -45,11 +45,17 @@ class AuthController extends GetxController {
   void enableBiomatric() {
     biometric.value = true;
     StorageController().saveBiometric();
+    CustomDialogs.quickSuccess(
+      message: "Biometric login enabled for your account.",
+    );
   }
 
   void disableBiomatric() {
     biometric.value = false;
     StorageController().deleteBiometric();
+    CustomDialogs.quickInfo(
+      message: "Biometric login has been disabled.",
+    );
   }
 
   Future<void> checkAuth() async {

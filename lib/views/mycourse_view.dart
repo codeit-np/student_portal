@@ -58,7 +58,9 @@ class _MycourseViewState extends State<MycourseView> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final crossAxisCount = width < 640 ? 1 : (width < 1024 ? 2 : 3);
+          final crossAxisCount = width < 600
+              ? 1
+              : (width < 900 ? 2 : (width < 1200 ? 3 : 4));
 
           return Obx(() {
             if (controller.isLoading.value &&
@@ -75,7 +77,7 @@ class _MycourseViewState extends State<MycourseView> {
                 icon: Icons.school_outlined,
                 title: "No courses enrolled yet",
                 subtitle:
-                    "Browse upcoming classes and enroll to start learning.",
+                    "Browse upcoming batches and enroll to start learning.",
               );
             }
 
@@ -189,23 +191,10 @@ class _MycourseViewState extends State<MycourseView> {
                                 childCount: filteredCourses.length,
                               ),
                             )
-                          : SliverGrid(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossAxisCount,
-                                crossAxisSpacing: 16,
-                                mainAxisSpacing: 16,
-                                childAspectRatio: 0.84,
-                              ),
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final course = filteredCourses[index];
-                                  return _ModernCourseCard(
-                                    course: course,
-                                    onTap: () => _openCourse(course),
-                                  );
-                                },
-                                childCount: filteredCourses.length,
+                          : SliverToBoxAdapter(
+                              child: _buildMultiColumnGrid(
+                                filteredCourses,
+                                crossAxisCount,
                               ),
                             ),
                     ),
@@ -216,6 +205,45 @@ class _MycourseViewState extends State<MycourseView> {
         },
       ),
     );
+  }
+
+  Widget _buildMultiColumnGrid(List<dynamic> courses, int columns) {
+    final rows = <Widget>[];
+    for (var i = 0; i < courses.length; i += columns) {
+      final rowChildren = <Widget>[];
+      for (var col = 0; col < columns; col++) {
+        final idx = i + col;
+        if (col > 0) {
+          rowChildren.add(const SizedBox(width: 16));
+        }
+        if (idx < courses.length) {
+          final course = courses[idx];
+          rowChildren.add(
+            Expanded(
+              child: _ModernCourseCard(
+                course: course,
+                expandBody: true,
+                onTap: () => _openCourse(course),
+              ),
+            ),
+          );
+        } else {
+          rowChildren.add(const Expanded(child: SizedBox.shrink()));
+        }
+      }
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: rowChildren,
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 
   Widget _filterChip(String label, int count) {
@@ -245,13 +273,105 @@ class _MycourseViewState extends State<MycourseView> {
 class _ModernCourseCard extends StatelessWidget {
   final dynamic course;
   final VoidCallback onTap;
+  final bool expandBody;
 
-  const _ModernCourseCard({required this.course, required this.onTap});
+  const _ModernCourseCard({
+    required this.course,
+    required this.onTap,
+    this.expandBody = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final isPending = course.status?.toLowerCase() == "pending";
     final duration = course.duration?.toString() ?? "";
+
+    final cardBody = Padding(
+      padding: EdgeInsets.all(expandBody ? 12 : 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            course.courseName ?? "Course Name",
+            style: TextStyle(
+              fontSize: expandBody ? 14.5 : 17,
+              fontWeight: FontWeight.w800,
+              color: AppColor.darkNavy,
+              height: 1.25,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          SizedBox(height: expandBody ? 6 : 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 14,
+                color: AppColor.subtitleColor,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  course.mentorName ?? 'N/A',
+                  style: TextStyle(
+                    fontSize: expandBody ? 12 : 13,
+                    color: AppColor.subtitleColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (duration.trim().isNotEmpty) ...[
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 13,
+                  color: AppColor.subtitleColor,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  duration,
+                  style: TextStyle(
+                    fontSize: expandBody ? 11.5 : 12,
+                    color: AppColor.subtitleColor,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (expandBody) const Spacer() else const SizedBox(height: 14),
+          if (expandBody) const SizedBox(height: 10),
+          const Divider(height: 1),
+          SizedBox(height: expandBody ? 8 : 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                isPending ? "Awaiting Verification" : "Continue Learning",
+                style: TextStyle(
+                  fontSize: expandBody ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                  color: isPending
+                      ? AppColor.subtitleColor
+                      : AppColor.primaryOrange,
+                ),
+              ),
+              Icon(
+                isPending
+                    ? Icons.hourglass_top_rounded
+                    : Icons.arrow_forward_rounded,
+                size: expandBody ? 16 : 18,
+                color: isPending
+                    ? AppColor.subtitleColor
+                    : AppColor.primaryOrange,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -274,29 +394,55 @@ class _ModernCourseCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: CachedNetworkImage(
-                    imageUrl: course.courseImage ?? '',
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(
-                      color: Colors.grey.shade100,
-                      child: const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColor.primaryOrange,
+                if (expandBody)
+                  SizedBox(
+                    height: 130,
+                    width: double.infinity,
+                    child: CachedNetworkImage(
+                      imageUrl: course.courseImage ?? '',
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColor.primaryOrange,
+                          ),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppColor.darkNavy,
+                        child: const Icon(
+                          Icons.school_outlined,
+                          size: 40,
+                          color: Colors.white54,
                         ),
                       ),
                     ),
-                    errorWidget: (context, url, error) => Container(
-                      color: AppColor.darkNavy,
-                      child: const Icon(
-                        Icons.school_outlined,
-                        size: 48,
-                        color: Colors.white54,
+                  )
+                else
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: CachedNetworkImage(
+                      imageUrl: course.courseImage ?? '',
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColor.primaryOrange,
+                          ),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppColor.darkNavy,
+                        child: const Icon(
+                          Icons.school_outlined,
+                          size: 48,
+                          color: Colors.white54,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 Positioned.fill(
                   child: Container(
                     decoration: const BoxDecoration(
@@ -383,91 +529,7 @@ class _ModernCourseCard extends StatelessWidget {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    course.courseName ?? "Course Name",
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColor.darkNavy,
-                      height: 1.25,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.person_outline_rounded,
-                        size: 15,
-                        color: AppColor.subtitleColor,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          course.mentorName ?? 'N/A',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColor.subtitleColor,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (duration.trim().isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 14,
-                          color: AppColor.subtitleColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          duration,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColor.subtitleColor,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Divider(height: 1),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        isPending ? "Awaiting Verification" : "Continue Learning",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isPending
-                              ? AppColor.subtitleColor
-                              : AppColor.primaryOrange,
-                        ),
-                      ),
-                      Icon(
-                        isPending
-                            ? Icons.hourglass_top_rounded
-                            : Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: isPending
-                            ? AppColor.subtitleColor
-                            : AppColor.primaryOrange,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            if (expandBody) Expanded(child: cardBody) else cardBody,
           ],
         ),
       ),

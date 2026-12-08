@@ -3,7 +3,7 @@ import 'package:codeit/controller/video_controller.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/helper.dart';
 import 'package:codeit/widgets/app_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -55,49 +55,30 @@ class _VideoViewState extends State<VideoView> {
       final playerCtrl = controller.playerController;
       final hasError = controller.hasError.value;
       final currentVideo = controller.currentVideo.value ?? Get.arguments;
-      final videos = courseController.course.value.courseDetails?.videos ?? [];
+      final videos =
+          courseController.course.value.courseDetails?.videos ?? [];
 
-      if (playerCtrl == null || hasError) {
-        return Scaffold(
-          backgroundColor: AppColor.backgroundColor,
-          appBar: AppBar(title: const Text("Class Videos")),
-          body: Column(
-            children: [
-              _buildErrorPlayerBox(),
-              Expanded(child: _buildContentBody(currentVideo, videos)),
-            ],
-          ),
-        );
-      }
-
-      return YoutubePlayerBuilder(
-        player: YoutubePlayer(
-          key: ValueKey(
-            "yt_${controller.currentVideoId.value}_${controller.playerVersion.value}",
-          ),
-          controller: playerCtrl,
-          showVideoProgressIndicator: true,
-          progressIndicatorColor: AppColor.primaryOrange,
-          progressColors: const ProgressBarColors(
-            playedColor: AppColor.primaryOrange,
-            handleColor: AppColor.primaryOrange,
-          ),
-        ),
-        builder: (context, player) {
-          return Scaffold(
-            backgroundColor: AppColor.backgroundColor,
-            appBar: AppBar(title: const Text("Class Videos")),
-            body: Column(
-              children: [
-                Container(
-                  color: Colors.black,
-                  child: AspectRatio(aspectRatio: 16 / 9, child: player),
+      return Scaffold(
+        backgroundColor: AppColor.backgroundColor,
+        appBar: AppBar(title: const Text("Class Videos")),
+        body: Column(
+          children: [
+            if (playerCtrl == null || hasError)
+              _buildErrorPlayerBox()
+            else
+              Container(
+                color: Colors.black,
+                child: YoutubePlayer(
+                  key: ValueKey(
+                    "yt_${controller.currentVideoId.value}_${controller.playerVersion.value}",
+                  ),
+                  controller: playerCtrl,
+                  aspectRatio: 16 / 9,
                 ),
-                Expanded(child: _buildContentBody(currentVideo, videos)),
-              ],
-            ),
-          );
-        },
+              ),
+            Expanded(child: _buildContentBody(currentVideo, videos)),
+          ],
+        ),
       );
     });
   }
@@ -397,9 +378,8 @@ class _VideoListItem extends StatelessWidget {
                       video.title ?? "Untitled Video",
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: isPlaying
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+                        fontWeight:
+                            isPlaying ? FontWeight.w700 : FontWeight.w600,
                         color: isPlaying
                             ? AppColor.primaryOrangeDark
                             : AppColor.darkNavy,

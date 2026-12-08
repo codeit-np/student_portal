@@ -447,7 +447,7 @@ class DashboardView extends StatelessWidget {
                   ElevatedButton.icon(
                     onPressed: () => Get.toNamed(AppRoutes.upcoming),
                     icon: const Icon(Icons.explore_rounded, size: 18),
-                    label: const Text("Explore Upcoming Classes"),
+                    label: const Text("Explore Upcoming Batches"),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: const Color(0xFF1E1B4B),
@@ -987,7 +987,7 @@ class DashboardView extends StatelessWidget {
             if (!GetPlatform.isIOS)
               _buildDrawerItem(
                 icon: Icons.explore_rounded,
-                title: 'Upcoming Classes',
+                title: 'Upcoming Batches',
                 onTap: () {
                   Get.back();
                   Get.toNamed(AppRoutes.upcoming);
@@ -1119,19 +1119,31 @@ class DashboardView extends StatelessWidget {
   }
 
   Future<void> _launchUrl(String? url) async {
-    if (url == null || url.isEmpty) {
+    var trimmed = url?.trim() ?? '';
+    if (trimmed.isEmpty) {
       CustomDialogs.quickError(message: 'Meeting link is not available');
       return;
     }
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      trimmed = 'https://$trimmed';
+    }
     try {
-      final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        CustomDialogs.quickError(message: 'Could not open the meeting link');
+      final uri = Uri.parse(trimmed);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        final fallback = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+        );
+        if (!fallback) {
+          CustomDialogs.quickError(message: 'Could not open the meeting link');
+        }
       }
     } catch (_) {
-      CustomDialogs.quickError(message: 'Invalid meeting link');
+      CustomDialogs.quickError(message: 'Could not open the meeting link');
     }
   }
 }

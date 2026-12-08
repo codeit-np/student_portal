@@ -1,13 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:codeit/controller/auth_controller.dart';
-import 'package:codeit/controller/order_controller.dart';
 import 'package:codeit/utils/app_color.dart';
-import 'package:codeit/utils/app_routes.dart';
-import 'package:codeit/utils/app_strings.dart';
-import 'package:codeit/utils/helper.dart';
-import 'package:codeit/widgets/app_widgets.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class CheckoutView extends GetView<AuthController> {
@@ -15,556 +9,373 @@ class CheckoutView extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
-    final orderController = Get.find<OrderController>();
     final course = Get.arguments;
     final user = controller.profile.value.user;
+    final courseName = course?.courseName?.toString() ?? 'Course Program';
+    final courseImage = course?.courseImage?.toString() ?? '';
+    final startDate = course?.startDate?.toString() ?? 'Upcoming';
+    final duration = course?.courseDuration?.toString() ?? 'Flexible';
+    final classTime = course?.classTime?.toString() ?? 'Scheduled';
 
     return Scaffold(
-      backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(title: const Text("Checkout")),
-      body: Obx(() {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Order Summary Card
-              AppSurfaceCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.shopping_cart_outlined,
-                          color: AppColor.primaryOrange,
+      backgroundColor: const Color(0xFF0A0D14),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: CircleAvatar(
+            backgroundColor: Colors.black.withValues(alpha: 0.55),
+            child: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Netflix-style Hero Banner
+            SizedBox(
+              height: 300,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (courseImage.isNotEmpty)
+                    CachedNetworkImage(
+                      imageUrl: courseImage,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) =>
+                          Container(color: const Color(0xFF141824)),
+                      errorWidget: (context, url, error) => Container(
+                        color: const Color(0xFF141824),
+                        child: const Icon(
+                          Icons.play_circle_outline_rounded,
+                          size: 64,
+                          color: Colors.white24,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Checkout Summary',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColor.darkNavy,
-                          ),
-                        ),
-                      ],
+                      ),
+                    )
+                  else
+                    Container(color: const Color(0xFF141824)),
+                  Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x550A0D14),
+                          Color(0x990A0D14),
+                          Color(0xFF0A0D14),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 18),
-                    _detailRow(
-                      'Course',
-                      '${course?.courseName ?? ''}',
-                      bold: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _detailRow('Batch Starts', '${course?.startDate ?? 'N/A'}'),
-                    const SizedBox(height: 12),
-                    _detailRow(
-                      'Duration',
-                      '${course?.courseDuration ?? 'N/A'}',
-                    ),
-                    const SizedBox(height: 12),
-                    _detailRow('Mode', 'Online (Google Meet)'),
-                    const SizedBox(height: 18),
-                    const Divider(),
-                    const SizedBox(height: 16),
-                    Row(
+                  ),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 20,
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Expanded(
-                          child: Text(
-                            'Total Amount',
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.primaryOrange,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'UPCOMING COHORT',
                             style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.darkNavy,
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
                             ),
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        const SizedBox(height: 10),
+                        Text(
+                          courseName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                            height: 1.18,
+                            letterSpacing: -0.4,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 6,
                           children: [
-                            Text(
-                              "Rs. ${course?.offerPrice ?? '0'}/-",
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.primaryOrange,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Text(
-                                  'Rs. ${course?.actualPrice ?? '0'}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColor.subtitleColor,
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                StatusPill(
-                                  label: 'Save ${course?.discount ?? ''}',
-                                  color: AppColor.successGreen,
-                                ),
-                              ],
-                            ),
+                            _heroTag(Icons.calendar_today_rounded, startDate),
+                            _heroTag(Icons.schedule_rounded, duration),
+                            _heroTag(Icons.access_time_rounded, classTime),
                           ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              const SizedBox(height: 16),
-
-              // Student Details
-              AppSurfaceCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Netflix-style "Not available in app" notice card
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF141923),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.1),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.account_circle_outlined,
-                          color: AppColor.primaryOrange,
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryOrange.withValues(
+                                  alpha: 0.16,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.laptop_mac_rounded,
+                                color: AppColor.primaryOrange,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                'Enrollment via Web Portal',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(height: 14),
                         Text(
-                          'Student Details',
+                          'You cannot enroll in courses directly inside this app. Please complete your registration on the Code IT website using your account, then return here to watch recorded classes and join live sessions.',
                           style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColor.darkNavy,
+                            color: Colors.white.withValues(alpha: 0.78),
+                            fontSize: 13.5,
+                            height: 1.55,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _studentItem('Full Name', user?.name ?? 'N/A'),
-                    const SizedBox(height: 10),
-                    _studentItem('Email', user?.email ?? 'N/A'),
-                    const SizedBox(height: 10),
-                    _studentItem('WhatsApp', user?.phone ?? 'N/A'),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Fonepay QR
-              AppSurfaceCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Text(
-                      "Scan & Pay with Fonepay",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColor.darkNavy,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 280),
-                      child: Image.asset(
-                        AppStrings.fonepay,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Bank Transfer
-              _buildBankTransferBox(),
-
-              const SizedBox(height: 16),
-
-              // Receipt Upload
-              AppSurfaceCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Upload Payment Receipt *",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColor.darkNavy,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: orderController.pickImage,
-                      child: orderController.image.value != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: Stack(
-                                children: [
-                                  Image.file(
-                                    orderController.image.value!,
-                                    width: double.infinity,
-                                    height: 200,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  Positioned(
-                                    right: 10,
-                                    bottom: 10,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black87,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: const Text(
-                                        "Tap to change",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                        if (user?.email != null &&
+                            user!.email!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.08),
                               ),
-                            )
-                          : SizedBox(
-                              width: double.infinity,
-                              height: 150,
-                              child: CustomPaint(
-                                painter: DashedBorderPainter(
-                                  color: AppColor.subtitleColor,
-                                  strokeWidth: 1.5,
-                                  dashWidth: 6,
-                                  dashSpace: 6,
-                                  borderRadius: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.person_outline_rounded,
+                                  size: 18,
+                                  color: Colors.white.withValues(alpha: 0.7),
                                 ),
-                                child: const Center(
+                                const SizedBox(width: 10),
+                                Expanded(
                                   child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Icon(
-                                        Icons.cloud_upload_outlined,
-                                        color: AppColor.primaryOrange,
-                                        size: 38,
-                                      ),
-                                      SizedBox(height: 8),
                                       Text(
-                                        'Tap to upload screenshot',
+                                        'Your Portal Account',
                                         style: TextStyle(
-                                          color: AppColor.darkNavy,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
+                                          fontSize: 11,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.55,
+                                          ),
                                         ),
                                       ),
-                                      SizedBox(height: 4),
+                                      const SizedBox(height: 2),
                                       Text(
-                                        'PNG, JPG • Max 2MB',
-                                        style: TextStyle(
-                                          color: AppColor.subtitleColor,
-                                          fontSize: 12,
+                                        user.email!,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
                                         ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ),
                                 ),
-                              ),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: orderController.terms.value,
-                          activeColor: AppColor.primaryOrange,
-                          onChanged: (value) {
-                            orderController.terms.value = value ?? false;
-                          },
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => Get.toNamed(AppRoutes.terms),
-                            child: const Text.rich(
-                              TextSpan(
-                                text: "I agree to the ",
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColor.textColor,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: "Terms and Conditions",
-                                    style: TextStyle(
-                                      color: AppColor.primaryOrange,
-                                      fontWeight: FontWeight.w700,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          if (orderController.image.value == null) {
-                            CustomDialogs.warning(
-                              title: "Receipt Required",
-                              message:
-                                  "Please upload your payment receipt to continue.",
-                            );
-                            return;
-                          }
-                          if (!orderController.terms.value) {
-                            CustomDialogs.warning(
-                              title: "Terms & Conditions",
-                              message:
-                                  "Please accept the Terms and Conditions to continue.",
-                            );
-                            return;
-                          }
-                          CustomDialogs.confirmation(
-                            title: "Confirm Enrollment",
-                            message:
-                                "Submit your payment receipt and enroll in this course?",
-                            onConfirm: () async {
-                              Loader.show(context);
-                              bool ok = false;
-                              try {
-                                ok = await orderController.placeOrder(
-                                  orderController.image.value!,
-                                  course.upcomingId,
-                                );
-                              } finally {
-                                Loader.hide();
-                              }
-                              if (ok) {
-                                Get.offAndToNamed(AppRoutes.confirmation);
-                              }
-                            },
-                          );
-                        },
-                        child: const Text('Confirm Payment & Enroll'),
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // What's Included (Netflix-style feature list)
+                  const Text(
+                    'What\'s Included',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _featureRow(
+                    icon: Icons.videocam_rounded,
+                    title: 'Live Interactive Classes',
+                    subtitle: 'Attend live sessions via Google Meet',
+                  ),
+                  const SizedBox(height: 10),
+                  _featureRow(
+                    icon: Icons.play_circle_fill_rounded,
+                    title: 'Recorded Video Library',
+                    subtitle: 'Rewatch every session anytime in the app',
+                  ),
+                  const SizedBox(height: 10),
+                  _featureRow(
+                    icon: Icons.workspace_premium_rounded,
+                    title: 'Verified Certificate',
+                    subtitle: 'Earn a completion certificate from Code IT',
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // Primary Action Button
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () => Get.back(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primaryOrange,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Got It',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'Verification may take up to 24 hours. You will receive portal access upon verification.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColor.subtitleColor,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildBankTransferBox() {
-    const accountNumber = '01600106885462000001';
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(20),
-      color: AppColor.primaryOrangeLight,
-      borderColor: AppColor.primaryOrange.withValues(alpha: 0.25),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.account_balance_rounded, color: AppColor.darkNavy),
-              SizedBox(width: 8),
-              Text(
-                'Bank Transfer',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: AppColor.darkNavy,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _bankRow('Bank:', 'Nepal Bank Limited'),
-          const SizedBox(height: 6),
-          _bankRow('Account Name:', 'Code IT'),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Text(
-                'Ac/No: ',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.darkNavy,
-                  fontSize: 13,
-                ),
-              ),
-              const Expanded(
-                child: Text(
-                  accountNumber,
-                  style: TextStyle(color: AppColor.darkNavy, fontSize: 13),
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.copy_rounded,
-                  size: 16,
-                  color: AppColor.primaryOrange,
-                ),
-                onPressed: () {
-                  Clipboard.setData(const ClipboardData(text: accountNumber));
-                  CustomDialogs.quickSuccess(message: "Account number copied");
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _bankRow('Branch:', 'Dharan'),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _bankRow(String label, String value) {
+  Widget _heroTag(IconData icon, String label) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Icon(icon, size: 14, color: Colors.white70),
+        const SizedBox(width: 5),
         Text(
           label,
           style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColor.darkNavy,
-            fontSize: 13,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(color: AppColor.darkNavy, fontSize: 13),
+            color: Colors.white70,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
     );
   }
 
-  Widget _detailRow(String label, String value, {bool bold = false}) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 4,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 14, color: AppColor.subtitleColor),
+  Widget _featureRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141923),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColor.primaryOrange, size: 20),
           ),
-        ),
-        Expanded(
-          flex: 6,
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
-              color: AppColor.darkNavy,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
-
-  Widget _studentItem(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColor.subtitleColor),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColor.darkNavy,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double strokeWidth;
-  final double dashWidth;
-  final double dashSpace;
-  final double borderRadius;
-
-  DashedBorderPainter({
-    required this.color,
-    this.strokeWidth = 1.5,
-    this.dashWidth = 8.0,
-    this.dashSpace = 6.0,
-    this.borderRadius = 8.0,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, 0, size.width, size.height),
-          Radius.circular(borderRadius),
-        ),
-      );
-
-    final dashPath = Path();
-    for (final pathMetric in path.computeMetrics()) {
-      double distance = 0.0;
-      while (distance < pathMetric.length) {
-        dashPath.addPath(
-          pathMetric.extractPath(distance, distance + dashWidth),
-          Offset.zero,
-        );
-        distance += dashWidth + dashSpace;
-      }
-    }
-
-    canvas.drawPath(dashPath, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

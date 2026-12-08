@@ -399,8 +399,8 @@ class _LoginViewState extends State<LoginView> {
                                     child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
-                                        onTap:
-                                            biometricController.biometricLogin,
+                                        onTap: () => biometricController
+                                            .biometricLogin(context),
                                         borderRadius: BorderRadius.circular(14),
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(

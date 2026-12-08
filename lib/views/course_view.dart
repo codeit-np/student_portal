@@ -220,7 +220,7 @@ class _CourseViewState extends State<CourseView> {
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
-                                  onPressed: () => _playVideo(allVideos.first),
+                                  onPressed: () => _playVideo(allVideos.last),
                                   icon: const Icon(
                                     Icons.play_arrow_rounded,
                                     size: 20,

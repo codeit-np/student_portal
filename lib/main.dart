@@ -3,7 +3,7 @@ import 'package:codeit/controller/connectivity_controller.dart';
 import 'package:codeit/utils/app_pages.dart';
 import 'package:codeit/utils/app_theme.dart';
 import 'package:codeit/views/splash_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';

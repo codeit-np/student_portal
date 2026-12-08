@@ -4,7 +4,8 @@ import 'package:codeit/controller/course_controller.dart';
 import 'package:codeit/controller/storage_controller.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -44,7 +45,8 @@ class BiometricController extends GetxController {
     }
   }
 
-  Future<void> biometricLogin() async {
+  Future<void> biometricLogin(BuildContext context) async {
+    bool loaderShown = false;
     try {
       final bool result = await auth.authenticate(
         localizedReason: 'Authenticate to login',
@@ -70,9 +72,18 @@ class BiometricController extends GetxController {
         return;
       }
 
+      if (context.mounted) {
+        Loader.show(context);
+        loaderShown = true;
+      }
+
       final profileValid = await authController.getProfle();
       if (!profileValid) {
         await StorageController().deleteToken();
+        if (loaderShown) {
+          Loader.hide();
+          loaderShown = false;
+        }
         CustomDialogs.quickError(
           message: "Session expired. Please login again",
         );
@@ -85,9 +96,17 @@ class BiometricController extends GetxController {
         certificateController.getCertificated(),
       ]);
 
+      if (loaderShown) {
+        Loader.hide();
+        loaderShown = false;
+      }
       Get.offAllNamed(AppRoutes.dashboard);
     } catch (_) {
       CustomDialogs.quickError(message: "Authentication failed");
+    } finally {
+      if (loaderShown) {
+        Loader.hide();
+      }
     }
   }
 }
