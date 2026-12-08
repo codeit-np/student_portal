@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:codeit/utils/app_color.dart';
+import 'package:codeit/utils/app_strings.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../utils/app_strings.dart';
 
 class SplashView extends StatelessWidget {
   const SplashView({super.key});
@@ -15,73 +16,106 @@ class SplashView extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0F0F1E),
-              Color(0xFF1A1A2E),
-              Color(0xFF2C1A1A),
-            ],
+            colors: [Color(0xFF0B1120), Color(0xFF0F172A), Color(0xFF2B1810)],
           ),
         ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                AppStrings.logo,
-                width: 210.w,
-              ),
-              60.verticalSpace,
-              RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 22,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryOrange.withValues(alpha: 0.25),
+                        blurRadius: 36,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: Image.asset(AppStrings.logo, width: 180.w),
+                ),
+                const SizedBox(height: 40),
+                Text(
+                  "Nepal's Most Affordable",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white70,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "IT Training",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 34.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColor.primaryOrange.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColor.primaryOrange.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: const Text(
+                    "Student Learning Portal",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFFFB284),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    TextSpan(
-                      text: "Nepal's Most Affordable\n",
-                      style: TextStyle(
-                        fontSize: 18.5.sp,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white70,
-                        height: 1.4,
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        color: AppColor.primaryOrange,
+                        strokeWidth: 3,
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
                       ),
                     ),
-                    TextSpan(
-                      text: "IT Training",
+                    const SizedBox(width: 14),
+                    const Text(
+                      "Preparing your workspace...",
                       style: TextStyle(
-                        fontSize: 38.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 1.5,
-                        height: 1.1,
+                        fontSize: 14,
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-              ),
-              90.verticalSpace,
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 30.w,
-                    height: 30.w,
-                    child: CircularProgressIndicator(
-                      color: const Color(0xFFF36F21),
-                      strokeWidth: 4.5,
-                      backgroundColor: Colors.white.withOpacity(0.15),
-                    ),
-                  ),
-                  18.horizontalSpace,
-                  Text(
-                    "Getting Ready...",
-                    style: TextStyle(
-                      fontSize: 15.5.sp,
-                      color: Colors.white60,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                const SizedBox(height: 36),
+              ],
+            ),
           ),
         ),
       ),

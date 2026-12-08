@@ -17,7 +17,6 @@ import 'package:codeit/views/mycourse_view.dart';
 import 'package:codeit/views/no_internet_view.dart';
 import 'package:codeit/views/otp_verification_view.dart';
 import 'package:codeit/views/receipt_view.dart';
-import 'package:codeit/views/register_view.dart';
 import 'package:codeit/views/reset_password_view.dart';
 import 'package:codeit/views/splash_view.dart';
 import 'package:codeit/views/terms_condition_view.dart';
@@ -29,7 +28,6 @@ class AppPages {
   static var routes = [
     GetPage(name: AppRoutes.splash, page: () => SplashView()),
     GetPage(name: AppRoutes.login, page: () => LoginView()),
-    GetPage(name: AppRoutes.register, page: () => RegisterView()),
     GetPage(name: AppRoutes.dashboard, page: () => DashboardView(),binding: OrderBindings()),
     GetPage(name: AppRoutes.mycourse, page: () => MycourseView()),
     GetPage(name: AppRoutes.checkout, page: () => CheckoutView()),

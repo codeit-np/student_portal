@@ -4,8 +4,9 @@ import 'package:codeit/controller/upcoming_class_controller.dart';
 import 'package:codeit/controller/video_controller.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
-import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
+import 'package:codeit/utils/helper.dart';
+import 'package:codeit/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 class UpcomingClasses extends GetView<UpcomingClassController> {
@@ -15,425 +16,262 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(
-        title: Text("Upcoming Classes"),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-
+      appBar: AppBar(title: const Text("Upcoming Classes")),
       body: Obx(() {
-        if (controller.isLoading.value == true) {
-          return LinearProgressIndicator();
-        } else {
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              if (width < 600) {
-                return _buildMobileUI();
-              } else {
-                return _buildTabUI();
-              }
-            },
+        if (controller.isLoading.value) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColor.primaryOrange),
           );
         }
+
+        final classes = controller.upcomingClasses.value.data;
+        if (classes.isEmpty) {
+          return const AppEmptyState(
+            icon: Icons.event_available_outlined,
+            title: "No upcoming batches",
+            subtitle: "Check back soon for new upcoming live classes.",
+          );
+        }
+
+        return RefreshIndicator(
+          color: AppColor.primaryOrange,
+          onRefresh: () async => controller.getUpcomingClasses(),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final isWide = width >= 700;
+
+              return SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      color: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 20,
+                      ),
+                      child: const Column(
+                        children: [
+                          Text(
+                            'Upcoming Live Classes',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: AppColor.darkNavy,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Live interactive sessions on Google Meet with full recorded video access.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColor.subtitleColor,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: isWide
+                          ? GridView.builder(
+                              itemCount: classes.length,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 16,
+                                    mainAxisSpacing: 16,
+                                    childAspectRatio: 0.72,
+                                  ),
+                              itemBuilder: (context, index) =>
+                                  _buildClassCard(classes[index]),
+                            )
+                          : ListView.builder(
+                              itemCount: classes.length,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemBuilder: (context, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: _buildClassCard(classes[index]),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
       }),
     );
   }
 
-  //Mobile UI
-  SingleChildScrollView _buildMobileUI() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          // Header Section
-          Container(
-            width: double.infinity,
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
-            ),
-            child: Column(
-              children: [
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: const TextSpan(
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
-                      height: 1.2,
-                    ),
-                    children: [
-                      TextSpan(text: 'Upcoming Classes in Google Meet '),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Icon(
-                          Icons.videocam,
-                          color: AppColor.primaryOrange,
-                          size: 32,
-                        ), // Mocking Google Meet icon
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Miss a live class? No problem—recorded videos will be available for every session.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF64748B),
-                    fontStyle: FontStyle.italic,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
+  Widget _buildClassCard(dynamic course) {
+    final orderController = Get.find<OrderController>();
+    final title = course.courseName?.toString() ?? 'Course';
+    final videoId = course.demoVideoId?.toString() ?? '';
 
-          // Classes List Section
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ListView.builder(
-              padding: EdgeInsets.all(4),
-              itemCount: controller.upcomingClasses.value.data.length,
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              itemBuilder: (BuildContext context, int index) {
-                var course = controller.upcomingClasses.value.data[index];
-                return Column(
-                  children: [
-                    _buildClassCard(
-                      course: course,
-                      title: '${course.courseName}',
-                      startsIn: '${course.startsIn}',
-                      startDate: '${course.startDate}',
-                      duration: '${course.courseDuration}',
-                      classTime: '${course.classTime}',
-                      seatsLeft: '${course.availableSeats}',
-                      price: 'Rs.${course.offerPrice}',
-                      originalPrice: 'Rs.${course.actualPrice}',
-                      discount: '${course.discount} off',
-                      bannerWidget: _buildMernBanner("${course.courseImage}"),
-                      videoID: course.demoVideoId!,
-                    ),
-                    Gap(16),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  //Tab UI
-  SingleChildScrollView _buildTabUI() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          // Header Section
-          Container(
-            width: double.infinity,
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
-            ),
-            child: Column(
-              children: [
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: const TextSpan(
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
-                      height: 1.2,
-                    ),
-                    children: [
-                      TextSpan(text: 'Upcoming Classes in Google Meet '),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Icon(
-                          Icons.videocam,
-                          color: AppColor.primaryOrange,
-                          size: 32,
-                        ), // Mocking Google Meet icon
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Miss a live class? No problem—recorded videos will be available for every session.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF64748B),
-                    fontStyle: FontStyle.italic,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-
-          // Classes List Section
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: GridView.builder(
-              padding: EdgeInsets.all(4),
-              itemCount: controller.upcomingClasses.value.data.length,
-              shrinkWrap: true,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2,crossAxisSpacing: 8,mainAxisSpacing: 8,childAspectRatio: 1/1.8),
-              physics: NeverScrollableScrollPhysics(),
-              itemBuilder: (BuildContext context, int index) {
-                var course = controller.upcomingClasses.value.data[index];
-                return Column(
-                  children: [
-                    _buildClassCard(
-                      course: course,
-                      title: '${course.courseName}',
-                      startsIn: '${course.startsIn}',
-                      startDate: '${course.startDate}',
-                      duration: '${course.courseDuration}',
-                      classTime: '${course.classTime}',
-                      seatsLeft: '${course.availableSeats}',
-                      price: 'Rs.${course.offerPrice}',
-                      originalPrice: 'Rs.${course.actualPrice}',
-                      discount: '${course.discount} off',
-                      bannerWidget: _buildMernBanner("${course.courseImage}"),
-                      videoID: course.demoVideoId!,
-                    ),
-                   
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildClassCard({
-    required dynamic course,
-    required String title,
-    required String startsIn,
-    required String startDate,
-    required String duration,
-    required String classTime,
-    required String seatsLeft,
-    required String price,
-    required String originalPrice,
-    required String discount,
-    required Widget bannerWidget,
-    required String videoID,
-  }) {
-    var orderController = Get.find<OrderController>();
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColor.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColor.darkNavy.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
+      clipBehavior: Clip.hardEdge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Banner Area
-          SizedBox(
-            child: Stack(
-              children: [
-                // Banner Background/Content
-                bannerWidget,
-
-                // Starts In Badge
-                Positioned(
-                  top: 16,
-                  left: 0,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColor.primaryOrange,
-                      borderRadius: BorderRadius.only(
-                        topRight: Radius.circular(16),
-                        bottomRight: Radius.circular(16),
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: CachedNetworkImage(
+                  imageUrl: course.courseImage ?? '',
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    color: Colors.grey.shade200,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColor.primaryOrange,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.rocket_launch,
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          startsIn,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                  ),
+                  errorWidget: (context, url, error) => Container(
+                    color: AppColor.backgroundColor,
+                    child: const Icon(Icons.school_outlined, size: 48),
                   ),
                 ),
-              ],
-            ),
+              ),
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColor.primaryOrange,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.rocket_launch_rounded,
+                        color: Colors.white,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        course.startsIn ?? 'Soon',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-
-          // Details Area
           Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.darkNavy,
                   ),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 16),
-
-                // Info Rows
-                _buildInfoRow(
-                  Icons.calendar_today_outlined,
-                  'Starts: $startDate',
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.laptop_mac,
-                      size: 18,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 8),
-                    RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          color: Color(0xFF475569),
-                          fontSize: 14,
-                        ),
-                        children: [
-                          TextSpan(text: 'Mode: '),
-                          TextSpan(
-                            text: 'Online ',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                          TextSpan(text: '(Google Meet) '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Icon(
-                              Icons.videocam,
-                              color: Colors.green,
-                              size: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _buildInfoRow(Icons.hourglass_empty, 'Duration:  $duration'),
-                const SizedBox(height: 8),
-                _buildInfoRow(Icons.access_time, 'Class Time: $classTime'),
                 const SizedBox(height: 12),
-
-                // Seats Left
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.people_alt,
-                      size: 18,
-                      color: AppColor.primaryOrange,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      seatsLeft,
-                      style: const TextStyle(
-                        color: AppColor.primaryOrange,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
+                _infoRow(
+                  Icons.calendar_today_outlined,
+                  'Starts: ${course.startDate ?? 'N/A'}',
                 ),
-
-                const SizedBox(height: 20),
-                const Divider(color: Color(0xFFE2E8F0)),
-                const SizedBox(height: 20),
-
-                // Price and Action Area
+                const SizedBox(height: 6),
+                _infoRow(Icons.videocam_outlined, 'Mode: Online (Google Meet)'),
+                const SizedBox(height: 6),
+                _infoRow(
+                  Icons.hourglass_bottom_rounded,
+                  'Duration: ${course.courseDuration ?? 'N/A'}',
+                ),
+                const SizedBox(height: 6),
+                _infoRow(
+                  Icons.access_time_rounded,
+                  'Time: ${course.classTime ?? 'N/A'}',
+                ),
+                const SizedBox(height: 10),
+                StatusPill(
+                  label: course.availableSeats ?? 'Limited Seats',
+                  color: AppColor.primaryOrange,
+                  icon: Icons.people_alt_outlined,
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          price,
+                          'Rs. ${course.offerPrice ?? '0'}',
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 22,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                            color: AppColor.darkNavy,
                           ),
                         ),
-                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Text(
-                              originalPrice,
+                              'Rs. ${course.actualPrice ?? '0'}',
                               style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF94A3B8),
+                                fontSize: 12,
+                                color: AppColor.subtitleColor,
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFDCFCE7),
+                                color: AppColor.successBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                discount,
+                                '${course.discount ?? ''} off',
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF16A34A),
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColor.successGreen,
                                 ),
                               ),
                             ),
@@ -441,74 +279,49 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
                         ),
                       ],
                     ),
-                    ElevatedButton(
+                    ElevatedButton.icon(
                       onPressed: () {
                         orderController.image.value = null;
+                        orderController.terms.value = false;
                         Get.toNamed(AppRoutes.checkout, arguments: course);
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primaryOrange,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Row(
-                        children: [
-                          Text(
-                            'Enroll Now',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(Icons.arrow_forward, size: 16),
-                        ],
-                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                      label: const Text('Enroll Now'),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-
-          // Bottom Action
           Container(
             decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: AppColor.borderColor)),
             ),
             child: TextButton.icon(
               onPressed: () {
-                var videoController = Get.find<VideoController>();
-                videoController.initPlayer(videoID);
+                if (videoId.trim().isEmpty) {
+                  CustomDialogs.quickError(
+                    message: "Demo video is not available.",
+                  );
+                  return;
+                }
+                final videoController = Get.find<VideoController>();
+                videoController.initPlayer(videoId);
                 Get.toNamed(AppRoutes.demoVideo, arguments: title);
               },
               icon: const Icon(
-                Icons.play_circle_fill,
+                Icons.play_circle_fill_rounded,
                 color: AppColor.primaryOrange,
               ),
               label: const Text(
                 'Watch Demo Video',
                 style: TextStyle(
                   color: AppColor.primaryOrange,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(16),
-                    bottomRight: Radius.circular(16),
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
@@ -517,47 +330,15 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String text) {
+  Widget _infoRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: const Color(0xFF64748B)),
+        Icon(icon, size: 16, color: AppColor.subtitleColor),
         const SizedBox(width: 8),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
-        ),
-      ],
-    );
-  }
-
-  // Mocking the MERN Stack banner content since we don't have images
-  Widget _buildMernBanner(String image) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: SizedBox(
-        width: double.infinity,
-        child: CachedNetworkImage(
-          imageUrl: image,
-          progressIndicatorBuilder: (context, url, downloadProgress) => Center(
-            child: CircularProgressIndicator(value: downloadProgress.progress),
-          ),
-          errorWidget: (context, url, error) => Icon(Icons.error),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMockTechIcon(String letter, Color color, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 32),
-        const SizedBox(height: 4),
-        Text(
-          letter,
-          style: TextStyle(
-            color: color,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 13, color: AppColor.textColor),
           ),
         ),
       ],

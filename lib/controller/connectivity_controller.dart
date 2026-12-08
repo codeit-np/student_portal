@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:codeit/views/no_internet_view.dart';
-import 'package:get/get.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:get/get.dart';
 
 class ConnectivityController extends GetxController {
   static ConnectivityController get to => Get.find();
 
   var isConnected = true.obs;
   bool _offlinePageOpen = false;
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
 
   @override
   void onInit() {
@@ -15,14 +18,20 @@ class ConnectivityController extends GetxController {
     _listenToConnectivityChanges();
   }
 
-  void _checkInitialConnection() async {
-    var result = await Connectivity().checkConnectivity();
-    isConnected.value = result != ConnectivityResult.none;
-    _handleOfflinePage();
+  Future<void> _checkInitialConnection() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      isConnected.value = results.any((r) => r != ConnectivityResult.none);
+      _handleOfflinePage();
+    } catch (_) {
+      isConnected.value = true;
+    }
   }
 
   void _listenToConnectivityChanges() {
-    Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
+    _subscription = Connectivity().onConnectivityChanged.listen((
+      List<ConnectivityResult> results,
+    ) {
       isConnected.value = results.any((r) => r != ConnectivityResult.none);
       _handleOfflinePage();
     });
@@ -31,14 +40,20 @@ class ConnectivityController extends GetxController {
   void _handleOfflinePage() {
     if (!isConnected.value && !_offlinePageOpen) {
       _offlinePageOpen = true;
-      // Navigate to No Internet page
       Get.to(() => const NoInternetPage(), fullscreenDialog: true)?.then((_) {
         _offlinePageOpen = false;
       });
     } else if (isConnected.value && _offlinePageOpen) {
-      // Automatically close No Internet page if open
-      if (Get.isOverlaysOpen) Get.back();
       _offlinePageOpen = false;
+      if (Get.key.currentState?.canPop() ?? false) {
+        Get.back();
+      }
     }
+  }
+
+  @override
+  void onClose() {
+    _subscription?.cancel();
+    super.onClose();
   }
 }

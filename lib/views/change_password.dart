@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChangePasswordScreen extends StatelessWidget {
   const ChangePasswordScreen({super.key});
@@ -28,10 +28,7 @@ class ChangePasswordScreen extends StatelessWidget {
               // Title
               const Text(
                 'Create a new password',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -39,10 +36,7 @@ class ChangePasswordScreen extends StatelessWidget {
               // Subtitle
               const Text(
                 'Your new password must be different from the previous one.',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.grey,
-                ),
+                style: TextStyle(fontSize: 15, color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 40),
@@ -97,10 +91,7 @@ class ChangePasswordScreen extends StatelessWidget {
                 onPressed: () => Navigator.pop(context),
                 child: const Text(
                   'Cancel',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
                 ),
               ),
             ],
@@ -116,11 +107,7 @@ class PasswordTextField extends StatefulWidget {
   final String label;
   final String hint;
 
-  const PasswordTextField({
-    super.key,
-    required this.label,
-    required this.hint,
-  });
+  const PasswordTextField({super.key, required this.label, required this.hint});
 
   @override
   State<PasswordTextField> createState() => _PasswordTextFieldState();
@@ -138,18 +125,14 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
         hintText: widget.hint,
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
-          icon: Icon(
-            _obscureText ? Icons.visibility_off : Icons.visibility,
-          ),
+          icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility),
           onPressed: () {
             setState(() {
               _obscureText = !_obscureText;
             });
           },
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         filled: true,
         fillColor: Colors.grey.shade50,
       ),

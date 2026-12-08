@@ -1,20 +1,23 @@
 import 'package:codeit/model/receipt_model.dart';
 import 'package:codeit/services/receipt_service.dart';
+import 'package:codeit/utils/helper.dart';
 import 'package:get/get.dart';
 
-class ReceiptController extends GetxController{
+class ReceiptController extends GetxController {
   var isLoading = false.obs;
   var receipts = ReceiptModel(success: false, data: []).obs;
 
-  Future getReceipts() async {
-    try{
+  Future<void> getReceipts() async {
+    try {
       isLoading(true);
-      var response = await ReceiptService.fetchReceipts();
-      var result = ReceiptModel.fromJson(response.data);
-      if(result.success == true){
+      final response = await ReceiptService.fetchReceipts();
+      final result = ReceiptModel.fromJson(response.data);
+      if (result.success == true) {
         receipts.value = result;
       }
-    }finally{
+    } catch (_) {
+      CustomDialogs.quickError(message: "Failed to load receipts");
+    } finally {
       isLoading(false);
     }
   }

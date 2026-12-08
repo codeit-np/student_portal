@@ -4,9 +4,10 @@ import 'package:codeit/controller/storage_controller.dart';
 import 'package:codeit/model/login_model.dart';
 import 'package:codeit/model/profile_model.dart';
 import 'package:codeit/services/auth_service.dart';
-import 'package:codeit/utils/helper.dart';
 import 'package:codeit/utils/app_routes.dart';
-import 'package:flutter/material.dart';
+import 'package:codeit/utils/helper.dart';
+import 'package:dio/dio.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -24,51 +25,66 @@ class AuthController extends GetxController {
   var obsecure = true.obs;
   var biometric = false.obs;
 
-  //Enable Biometric Button
+  String _extractError(dynamic e, String fallback) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        return "Connection timed out. Please try again.";
+      }
+      if (e.type == DioExceptionType.connectionError) {
+        return "Unable to reach server. Please check your connection.";
+      }
+    }
+    return fallback;
+  }
+
   void enableBiomatric() {
     biometric.value = true;
     StorageController().saveBiometric();
   }
 
-  //Disable Biometric Button
   void disableBiomatric() {
     biometric.value = false;
     StorageController().deleteBiometric();
   }
 
-  // Check Auth on Splash Screen Loading
-  void checkAuth() {
-    //Enable Disable Biometric Button
-    var token = StorageController().getToken();
-    var box = GetStorage();
-    var biometricSupport = box.read("biometricSupport");
-    if (biometricSupport == true) {
-      var biometricValue = StorageController().getBiometric();
-      if (biometricValue == null) {
-        biometric.value = false;
-      } else {
-        biometric.value = true;
-      }
+  Future<void> checkAuth() async {
+    final token = StorageController().getToken();
+    final box = GetStorage();
+    final biometricSupport = box.read("biometricSupport");
+    final biometricEnabled = StorageController().getBiometric() == true;
 
-      Future.delayed(Duration(seconds: 2), () {
-        Get.offAllNamed(AppRoutes.login);
-      });
-    } else {
-      if (token != null)  {
-        Future.delayed(Duration(seconds: 2), () async{
-           await getProfle();
-        var courseController = Get.find<CourseController>();
-        var certificateController = Get.find<CertificateController>();
-        await courseController.getCourses();
-        await certificateController.getCertificated();
-          Get.offAllNamed(AppRoutes.dashboard);
-        });
+    if (biometricSupport == true) {
+      biometric.value = biometricEnabled;
+      await Future.delayed(const Duration(seconds: 2));
+      Get.offAllNamed(AppRoutes.login);
+      return;
+    }
+
+    biometric.value = false;
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (token != null && token.isNotEmpty) {
+      final ok = await getProfle();
+      if (ok && profile.value.user != null) {
+        final courseController = Get.find<CourseController>();
+        final certificateController = Get.find<CertificateController>();
+        await Future.wait([
+          courseController.getCourses(),
+          certificateController.getCertificated(),
+        ]);
+        Get.offAllNamed(AppRoutes.dashboard);
+        return;
       } else {
-        Future.delayed(Duration(seconds: 2), () {
-          Get.offAllNamed(AppRoutes.login);
-        });
+        await StorageController().deleteToken();
       }
     }
+
+    Get.offAllNamed(AppRoutes.login);
   }
 
   void remember(bool value) {
@@ -80,10 +96,10 @@ class AuthController extends GetxController {
   }
 
   void reset() {
-    name.text = "";
-    email.text = "";
-    whatsApp.text = "";
-    password.text = "";
+    name.clear();
+    email.clear();
+    whatsApp.clear();
+    password.clear();
     countryCode.value = "+977";
   }
 
@@ -91,131 +107,146 @@ class AuthController extends GetxController {
     obsecure.value = !obsecure.value;
   }
 
-  //Login Check in Splash
-  // Future loginCheck(String email, String password) async {
-  //   try {
-  //     isLoading(true);
-  //     var response = await AuthService.loign(email.trim(), password.trim());
-  //     loginMessage.value = LoginModel.fromJson(response.data);
-  //     if (loginMessage.value.success == true) {
-  //       //Store Token in local storage
-  //      await StorageController().saveLogin(loginMessage.value.token!,email,password);
-  //       await getProfle();
-  //       var courseController = Get.find<CourseController>();
-  //       var certificateController = Get.find<CertificateController>();
-  //       await courseController.getCourses();
-  //       await certificateController.getCertificated();
-  //       reset();
-  //       Get.offNamed(AppRoutes.dashboard);
-  //     }else{
-  //       CustomDialogs.warning(title: "Error", message: "Invalid email or password. Please try again");
-  //     }
-  //   }catch(e){
-  //     CustomDialogs.warning(title: "Error", message: e.toString());
-  //   }
-  //   finally {
-  //     isLoading(false);
-  //   }
-  // }
-
-  //Login Method
-  Future login() async {
+  Future<void> login() async {
     try {
       isLoading(true);
-      var response = await AuthService.loign(
+      final response = await AuthService.loign(
         email.text.trim(),
         password.text.trim(),
       );
       loginMessage.value = LoginModel.fromJson(response.data);
-      if (loginMessage.value.success == true) {
-        //Store Token in local storage
+      if (loginMessage.value.success == true &&
+          (loginMessage.value.token?.isNotEmpty ?? false)) {
         await StorageController().saveLogin(
           loginMessage.value.token!,
-          email.text,
-          password.text,
+          email.text.trim(),
+          password.text.trim(),
         );
         await getProfle();
-        var courseController = Get.find<CourseController>();
-        var certificateController = Get.find<CertificateController>();
-        await courseController.getCourses();
-        await certificateController.getCertificated();
+        final courseController = Get.find<CourseController>();
+        final certificateController = Get.find<CertificateController>();
+        await Future.wait([
+          courseController.getCourses(),
+          certificateController.getCertificated(),
+        ]);
         reset();
-        Get.offNamed(AppRoutes.dashboard);
+        Get.offAllNamed(AppRoutes.dashboard);
       } else {
         CustomDialogs.warning(
-          title: "Error",
-          message: "Invalid email or password. Please try again",
+          title: "Sign In Failed",
+          message:
+              loginMessage.value.message ??
+              "Invalid email or password. Please try again.",
         );
       }
     } catch (e) {
-      CustomDialogs.warning(title: "Error", message: e.toString());
+      CustomDialogs.warning(
+        title: "Sign In Failed",
+        message: _extractError(
+          e,
+          "Invalid email or password. Please try again.",
+        ),
+      );
     } finally {
       isLoading(false);
     }
   }
 
-  //Delete Account
-  Future deleteAccount() async {
+  Future<void> deleteAccount() async {
     try {
       isLoading(true);
-      var response = await AuthService.deleteAccount();
-      var result = LoginModel.fromJson(response.data);
+      final response = await AuthService.deleteAccount();
+      final result = LoginModel.fromJson(response.data);
 
       if (result.success == true) {
-        var storageController = Get.find<StorageController>();
-        storageController.deleteToken();
+        final storageController = Get.find<StorageController>();
+        await storageController.deleteToken();
+        await storageController.deleteBiometric();
+        biometric.value = false;
+        reset();
         Get.offAllNamed(AppRoutes.login);
+      } else {
+        CustomDialogs.warning(
+          title: "Error",
+          message: result.message ?? "Unable to delete account.",
+        );
       }
+    } catch (e) {
+      CustomDialogs.warning(
+        title: "Error",
+        message: _extractError(
+          e,
+          "Failed to delete account. Please try again.",
+        ),
+      );
     } finally {
       isLoading(false);
     }
   }
 
-  //Register
-  Future register() async {
+  Future<void> register() async {
     try {
-      var response = await AuthService.register(
-        name.text,
-        email.text,
-        whatsApp.text,
-        password.text,
+      isLoading(true);
+      final response = await AuthService.register(
+        name.text.trim(),
+        email.text.trim(),
+        whatsApp.text.trim(),
+        password.text.trim(),
         countryCode.value,
       );
 
       loginMessage.value = LoginModel.fromJson(response.data);
-      if (loginMessage.value.success == true) {
-        //Store Token in local storage
-        StorageController().saveLogin(
+      if (loginMessage.value.success == true &&
+          (loginMessage.value.token?.isNotEmpty ?? false)) {
+        await StorageController().saveLogin(
           loginMessage.value.token!,
-          email.text,
-          password.text,
+          email.text.trim(),
+          password.text.trim(),
         );
         await getProfle();
 
-        var courseController = Get.find<CourseController>();
-        var certificateController = Get.find<CertificateController>();
-        await courseController.getCourses();
-        await certificateController.getCertificated();
-
-        Get.offNamed(AppRoutes.dashboard);
+        final courseController = Get.find<CourseController>();
+        final certificateController = Get.find<CertificateController>();
+        await Future.wait([
+          courseController.getCourses(),
+          certificateController.getCertificated(),
+        ]);
+        reset();
+        Get.offAllNamed(AppRoutes.dashboard);
       } else {
-        errorMessage.value = loginMessage.value.message!;
-        CustomDialogs.warning(title: "Error", message: errorMessage.value);
+        errorMessage.value =
+            loginMessage.value.message ??
+            "Registration failed. Please try again.";
+        CustomDialogs.warning(
+          title: "Registration Failed",
+          message: errorMessage.value,
+        );
       }
+    } catch (e) {
+      CustomDialogs.warning(
+        title: "Registration Failed",
+        message: _extractError(
+          e,
+          "Unable to create account. Please try again.",
+        ),
+      );
     } finally {
       isLoading(false);
     }
   }
 
-  //Get Student Profile
-  Future getProfle() async {
+  Future<bool> getProfle() async {
     try {
       isLoading(true);
-      var response = await AuthService.fetchProfile();
-      var result = ProfileModel.fromJson(response.data);
-      if (result.success == true) {
+      final response = await AuthService.fetchProfile();
+      final result = ProfileModel.fromJson(response.data);
+      if (result.success == true && result.user != null) {
         profile.value = result;
+        return true;
       }
+      return false;
+    } catch (_) {
+      return false;
     } finally {
       isLoading(false);
     }

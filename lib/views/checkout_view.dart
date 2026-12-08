@@ -4,7 +4,9 @@ import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/app_strings.dart';
 import 'package:codeit/utils/helper.dart';
-import 'package:flutter/material.dart';
+import 'package:codeit/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:get/get.dart';
 
@@ -13,490 +15,371 @@ class CheckoutView extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
-    var orderController = Get.find<OrderController>();
-    var course = Get.arguments;
+    final orderController = Get.find<OrderController>();
+    final course = Get.arguments;
+    final user = controller.profile.value.user;
+
     return Scaffold(
       backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(
-        title: Text("Checkout"),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
+      appBar: AppBar(title: const Text("Checkout")),
       body: Obx(() {
         return SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: Column(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Order Summary Card
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.shopping_cart_outlined,
+                          color: AppColor.primaryOrange,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Checkout Summary',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppColor.darkNavy,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _detailRow(
+                      'Course',
+                      '${course?.courseName ?? ''}',
+                      bold: true,
+                    ),
+                    const SizedBox(height: 12),
+                    _detailRow('Batch Starts', '${course?.startDate ?? 'N/A'}'),
+                    const SizedBox(height: 12),
+                    _detailRow(
+                      'Duration',
+                      '${course?.courseDuration ?? 'N/A'}',
+                    ),
+                    const SizedBox(height: 12),
+                    _detailRow('Mode', 'Online (Google Meet)'),
+                    const SizedBox(height: 18),
+                    const Divider(),
+                    const SizedBox(height: 16),
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Checkout Summary Header
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.shopping_cart,
-                              color: AppColor.primaryOrange,
+                        const Expanded(
+                          child: Text(
+                            'Total Amount',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.darkNavy,
                             ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Checkout Summary',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              "Rs. ${course?.offerPrice ?? '0'}/-",
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.primaryOrange,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Details Rows
-                        _buildDetailRow(
-                          'Course:',
-                          '${course.courseName}',
-                          isBoldValue: true,
-                          fontSizeValue: 16,
-                        ),
-                        const SizedBox(height: 16),
-                        _buildDetailRow('Batch Starts:', '${course.startDate}'),
-                        const SizedBox(height: 16),
-                        _buildDetailRow(
-                          'Duration:',
-                          '${course.courseDuration}',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildDetailRow('Mode:', 'Online (Google Meet)'),
-
-                        const SizedBox(height: 24),
-                        const Divider(color: Color(0xFFE2E8F0)),
-                        const SizedBox(height: 24),
-
-                        // Total Amount Row
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Total Amount:',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E293B),
-                                ),
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            const SizedBox(height: 4),
+                            Row(
                               children: [
                                 Text(
-                                  "Rs. ${course.offerPrice}/-",
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColor.primaryOrange,
+                                  'Rs. ${course?.actualPrice ?? '0'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColor.subtitleColor,
+                                    decoration: TextDecoration.lineThrough,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Rs.${course.actualPrice}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF94A3B8),
-                                        decoration: TextDecoration.lineThrough,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDCFCE7),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        'Save ${course.discount}',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF16A34A),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(width: 6),
+                                StatusPill(
+                                  label: 'Save ${course?.discount ?? ''}',
+                                  color: AppColor.successGreen,
                                 ),
                               ],
                             ),
                           ],
                         ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
 
-                        const SizedBox(height: 24),
-                        const Divider(
-                          color: Color.fromRGBO(243, 111, 33, 0.3),
-                        ), // Orange tint divider
-                        const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
-                        // Student Details Header
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.account_circle,
-                              color: AppColor.primaryOrange,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Student Details',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                          ],
+              // Student Details
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.account_circle_outlined,
+                          color: AppColor.primaryOrange,
                         ),
-                        const SizedBox(height: 16),
-
-                        // Student Details Box
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildStudentDetailBoxItem(
-                                'Full Name',
-                                '${controller.profile.value.user!.name}',
-                              ),
-                              const SizedBox(height: 16),
-                              _buildStudentDetailBoxItem(
-                                'Email',
-                                '${controller.profile.value.user!.email}',
-                              ),
-                              const SizedBox(height: 16),
-                              _buildStudentDetailBoxItem(
-                                'Whatsapp',
-                                '${controller.profile.value.user!.phone}',
-                              ),
-                            ],
+                        SizedBox(width: 8),
+                        Text(
+                          'Student Details',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColor.darkNavy,
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        const Divider(color: Color(0xFFE2E8F0)),
-                        const SizedBox(height: 24),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _studentItem('Full Name', user?.name ?? 'N/A'),
+                    const SizedBox(height: 10),
+                    _studentItem('Email', user?.email ?? 'N/A'),
+                    const SizedBox(height: 10),
+                    _studentItem('WhatsApp', user?.phone ?? 'N/A'),
+                  ],
+                ),
+              ),
 
-                        // Payment Section Box
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color.fromRGBO(243, 111, 33, 0.3),
-                            ), // Soft orange boundary
-                          ),
-                          child: Column(
-                            children: [
-                              // Mocking the Fonepay Logo
+              const SizedBox(height: 16),
 
-                              // Mock QR Code Box
-                              Container(
-                                width: 400,
-                                height: 400,
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: AppColor.primaryOrange,
-                                    style: BorderStyle.none,
+              // Fonepay QR
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const Text(
+                      "Scan & Pay with Fonepay",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.darkNavy,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: Image.asset(
+                        AppStrings.fonepay,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Bank Transfer
+              _buildBankTransferBox(),
+
+              const SizedBox(height: 16),
+
+              // Receipt Upload
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Upload Payment Receipt *",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.darkNavy,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: orderController.pickImage,
+                      child: orderController.image.value != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Stack(
+                                children: [
+                                  Image.file(
+                                    orderController.image.value!,
+                                    width: double.infinity,
+                                    height: 200,
+                                    fit: BoxFit.cover,
+                                  ),
+                                  Positioned(
+                                    right: 10,
+                                    bottom: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black87,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        "Tap to change",
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : SizedBox(
+                              width: double.infinity,
+                              height: 150,
+                              child: CustomPaint(
+                                painter: DashedBorderPainter(
+                                  color: AppColor.subtitleColor,
+                                  strokeWidth: 1.5,
+                                  dashWidth: 6,
+                                  dashSpace: 6,
+                                  borderRadius: 14,
+                                ),
+                                child: const Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.cloud_upload_outlined,
+                                        color: AppColor.primaryOrange,
+                                        size: 38,
+                                      ),
+                                      SizedBox(height: 8),
+                                      Text(
+                                        'Tap to upload screenshot',
+                                        style: TextStyle(
+                                          color: AppColor.darkNavy,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        'PNG, JPG • Max 2MB',
+                                        style: TextStyle(
+                                          color: AppColor.subtitleColor,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    // The actual dashed border container
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: double.infinity,
-                                    ),
-
-                                    // In real app, put Image.asset or network image of QR here
-                                    Image.asset(AppStrings.fonepay),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Bank Transfer Box
-                        _buildBankTransferBox(),
-
-                        // const SizedBox(height: 24),
-
-                        // Upload Payment Receipt
-                        // _buildUploadReceiptBox(),
-                        const SizedBox(height: 24),
-
-                        // Terms & Conditions Checkbox
-                        Column(
-                          children: [
-                            Obx(() {
-                              return Column(
-                                children: [
-                                  orderController.image.value != null
-                                      ? GestureDetector(
-                                          onTap: () {
-                                            orderController.pickImage();
-                                          },
-                                          child: Container(
-                                            width: double.infinity,
-                                            decoration: BoxDecoration(
-                                              color: const Color(
-                                                0xFFFFF7F2,
-                                              ), // Very light orange/peach background
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: const Color.fromRGBO(
-                                                  243,
-                                                  111,
-                                                  33,
-                                                  0.3,
-                                                ),
-                                              ),
-                                            ),
-                                            child: Image.file(
-                                              orderController.image.value!,
-                                              height: 200,
-                                            ),
-                                          ),
-                                        )
-                                      : GestureDetector(
-                                          onTap: () {
-                                            orderController.pickImage();
-                                          },
-                                          child: SizedBox(
-                                            width: double.infinity,
-                                            height: 160,
-                                            child: Stack(
-                                              children: [
-                                                // Dashed border
-                                                SizedBox(
-                                                  width: double.infinity,
-                                                  height: double.infinity,
-                                                  child: CustomPaint(
-                                                    painter:
-                                                        DashedBorderPainter(
-                                                          color: const Color(
-                                                            0xFF94A3B8,
-                                                          ),
-                                                          strokeWidth: 1.5,
-                                                          dashWidth: 6.0,
-                                                          dashSpace: 6.0,
-                                                          borderRadius: 12.0,
-                                                        ),
-                                                  ),
-                                                ),
-                                                // Content
-                                                Center(
-                                                  child: Column(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: const [
-                                                      Icon(
-                                                        Icons
-                                                            .cloud_upload_outlined,
-                                                        color: Color(
-                                                          0xFF64748B,
-                                                        ),
-                                                        size: 40,
-                                                      ),
-                                                      SizedBox(height: 12),
-                                                      Text(
-                                                        'Tap here',
-                                                        style: TextStyle(
-                                                          color: Color(
-                                                            0xFF1E293B,
-                                                          ),
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          fontSize: 14,
-                                                        ),
-                                                      ),
-                                                      SizedBox(height: 4),
-                                                      Text(
-                                                        '(PNG, JPG • Max 2MB)',
-                                                        style: TextStyle(
-                                                          color: Color(
-                                                            0xFF94A3B8,
-                                                          ),
-                                                          fontSize: 12,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                ],
-                              );
-                            }),
-
-                            // FilledButton(
-                            //   onPressed: () {
-                            //     orderController.pickImage();
-                            //   },
-                            //   child: Text("Pick Image"),
-                            // ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: orderController.terms.value,
-                              onChanged: (value) {
-                                orderController.terms.value = value!;
-                              },
-                            ),
-
-                            Expanded(child: Text("I agree to the Terms and Conditions.")),
-                          ],
-                        ),
-                        // Confirm Payment & Button
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              if (orderController.image.value != null) {
-                                if (orderController.terms.value == false) {
-                                  CustomDialogs.warning(
-                                    title: "Warning",
-                                    message:
-                                        "You have not accepted the Terms and Conditions.",
-                                  );
-                                } else {
-                                  CustomDialogs.confirmation(
-                                    title: "Confirmation",
-                                    message:
-                                        "Are you sure you want to continue?",
-                                    onConfirm: () async {
-                                      if (orderController.terms.value == true) {
-                                        Get.back();
-                                        Loader.show(context);
-                                        await orderController.placeOrder(
-                                          orderController.image.value!,
-                                          course.upcomingId,
-                                        );
-                                        Loader.hide();
-                                        Get.offAndToNamed(
-                                          AppRoutes.confirmation,
-                                        );
-                                      }
-                                    },
-                                  );
-                                }
-                              } else {
-                                CustomDialogs.warning(title: "Warning", message: "Please upload your payment receipt to continue.");
-                              
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.primaryOrange,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: const Text(
-                              'Confirm Payment & Enroll',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: orderController.terms.value,
+                          activeColor: AppColor.primaryOrange,
+                          onChanged: (value) {
+                            orderController.terms.value = value ?? false;
+                          },
                         ),
-
-                        const SizedBox(height: 32),
-
-                        // Bottom Footer Text
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.lock,
-                              color: Color(0xFF94A3B8),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 8),
-                            RichText(
-                              textAlign: TextAlign.center,
-                              text: const TextSpan(
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => Get.toNamed(AppRoutes.terms),
+                            child: const Text.rich(
+                              TextSpan(
+                                text: "I agree to the ",
                                 style: TextStyle(
-                                  color: Color(0xFF64748B),
                                   fontSize: 13,
+                                  color: AppColor.textColor,
                                 ),
                                 children: [
                                   TextSpan(
-                                    text:
-                                        'Secure payment • Fast verification • Lifetime\naccess after confirmation',
+                                    text: "Terms and Conditions",
+                                    style: TextStyle(
+                                      color: AppColor.primaryOrange,
+                                      fontWeight: FontWeight.w700,
+                                      decoration: TextDecoration.underline,
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: Text(
-                            'By completing this payment, you agree to our terms and conditions. Verification may take up to 24 hours. You\'ll receive WhatsApp group invite and portal access upon verification.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: const Color(0xFF94A3B8),
-                              fontSize: 12,
-                              height: 1.5,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (orderController.image.value == null) {
+                            CustomDialogs.warning(
+                              title: "Receipt Required",
+                              message:
+                                  "Please upload your payment receipt to continue.",
+                            );
+                            return;
+                          }
+                          if (!orderController.terms.value) {
+                            CustomDialogs.warning(
+                              title: "Terms & Conditions",
+                              message:
+                                  "Please accept the Terms and Conditions to continue.",
+                            );
+                            return;
+                          }
+                          CustomDialogs.confirmation(
+                            title: "Confirm Enrollment",
+                            message:
+                                "Submit your payment receipt and enroll in this course?",
+                            onConfirm: () async {
+                              Loader.show(context);
+                              bool ok = false;
+                              try {
+                                ok = await orderController.placeOrder(
+                                  orderController.image.value!,
+                                  course.upcomingId,
+                                );
+                              } finally {
+                                Loader.hide();
+                              }
+                              if (ok) {
+                                Get.offAndToNamed(AppRoutes.confirmation);
+                              }
+                            },
+                          );
+                        },
+                        child: const Text('Confirm Payment & Enroll'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 20),
+              const Text(
+                'Verification may take up to 24 hours. You will receive portal access upon verification.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColor.subtitleColor,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
         );
       }),
@@ -504,177 +387,100 @@ class CheckoutView extends GetView<AuthController> {
   }
 
   Widget _buildBankTransferBox() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF7F2), // Very light orange/peach background
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color.fromRGBO(243, 111, 33, 0.3)),
-      ),
+    const accountNumber = '01600106885462000001';
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(20),
+      color: AppColor.primaryOrangeLight,
+      borderColor: AppColor.primaryOrange.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: const [
-              Icon(Icons.account_balance, color: Color(0xFF1E293B)),
+          const Row(
+            children: [
+              Icon(Icons.account_balance_rounded, color: AppColor.darkNavy),
               SizedBox(width: 8),
               Text(
                 'Bank Transfer',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildBankDetailRow('Bank:', 'Nepal Bank Limited'),
-          const SizedBox(height: 8),
-          _buildBankDetailRow('Account Name:', 'Code IT'),
-          const SizedBox(height: 8),
-          _buildBankDetailRow('Ac/No:', '01600106885462000001'),
-          const SizedBox(height: 8),
-          _buildBankDetailRow('Branch:', 'Dharan'),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
-                '* ',
-                style: TextStyle(
-                  color: AppColor.primaryOrange,
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(top: 2.0),
-                  child: Text(
-                    'Please take a screenshot after the payment.',
-                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                  ),
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.darkNavy,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          _bankRow('Bank:', 'Nepal Bank Limited'),
+          const SizedBox(height: 6),
+          _bankRow('Account Name:', 'Code IT'),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Text(
+                'Ac/No: ',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.darkNavy,
+                  fontSize: 13,
+                ),
+              ),
+              const Expanded(
+                child: Text(
+                  accountNumber,
+                  style: TextStyle(color: AppColor.darkNavy, fontSize: 13),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.copy_rounded,
+                  size: 16,
+                  color: AppColor.primaryOrange,
+                ),
+                onPressed: () {
+                  Clipboard.setData(const ClipboardData(text: accountNumber));
+                  CustomDialogs.quickSuccess(message: "Account number copied");
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _bankRow('Branch:', 'Dharan'),
         ],
       ),
     );
   }
 
-  Widget _buildBankDetailRow(String label, String value) {
+  Widget _bankRow(String label, String value) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1E293B),
-            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColor.darkNavy,
+            fontSize: 13,
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 6),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(color: Color(0xFF1E293B), fontSize: 14),
+            style: const TextStyle(color: AppColor.darkNavy, fontSize: 13),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildUploadReceiptBox() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RichText(
-          text: const TextSpan(
-            text: 'Upload Payment Receipt ',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1E293B),
-              fontSize: 14,
-            ),
-            children: [
-              TextSpan(
-                text: '*',
-                style: TextStyle(color: AppColor.primaryOrange),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          height: 160,
-          child: Stack(
-            children: [
-              // Dashed border
-              SizedBox(
-                width: double.infinity,
-                height: double.infinity,
-                child: CustomPaint(
-                  painter: DashedBorderPainter(
-                    color: const Color(0xFF94A3B8),
-                    strokeWidth: 1.5,
-                    dashWidth: 6.0,
-                    dashSpace: 6.0,
-                    borderRadius: 12.0,
-                  ),
-                ),
-              ),
-              // Content
-              Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(
-                      Icons.cloud_upload_outlined,
-                      color: Color(0xFF64748B),
-                      size: 40,
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'Click or drag receipt here',
-                      style: TextStyle(
-                        color: Color(0xFF1E293B),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      '(PNG, JPG • Max 2MB)',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDetailRow(
-    String label,
-    String value, {
-    bool isBoldValue = false,
-    double fontSizeValue = 15,
-  }) {
+  Widget _detailRow(String label, String value, {bool bold = false}) {
     return Row(
       children: [
         Expanded(
           flex: 4,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 15, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 14, color: AppColor.subtitleColor),
           ),
         ),
         Expanded(
@@ -683,9 +489,9 @@ class CheckoutView extends GetView<AuthController> {
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              fontSize: fontSizeValue,
-              fontWeight: isBoldValue ? FontWeight.bold : FontWeight.w500,
-              color: const Color(0xFF1E293B),
+              fontSize: 14,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+              color: AppColor.darkNavy,
             ),
           ),
         ),
@@ -693,25 +499,27 @@ class CheckoutView extends GetView<AuthController> {
     );
   }
 
-  Widget _buildStudentDetailBoxItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _studentItem(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+          style: const TextStyle(fontSize: 13, color: AppColor.subtitleColor),
         ),
-        const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 15, color: Color(0xFF1E293B)),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColor.darkNavy,
+          ),
         ),
       ],
     );
   }
 }
 
-// Custom painter for dashed border with rounded corners
 class DashedBorderPainter extends CustomPainter {
   final Color color;
   final double strokeWidth;
@@ -729,12 +537,12 @@ class DashedBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    var paint = Paint()
+    final paint = Paint()
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    var path = Path()
+    final path = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(0, 0, size.width, size.height),
@@ -742,8 +550,8 @@ class DashedBorderPainter extends CustomPainter {
         ),
       );
 
-    var dashPath = Path();
-    for (var pathMetric in path.computeMetrics()) {
+    final dashPath = Path();
+    for (final pathMetric in path.computeMetrics()) {
       double distance = 0.0;
       while (distance < pathMetric.length) {
         dashPath.addPath(

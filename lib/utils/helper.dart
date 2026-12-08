@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:codeit/utils/app_color.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 enum DialogType { success, warning, confirmation }
@@ -50,13 +50,13 @@ class CustomDialogs {
           children: [
             // Transparent background with blur
             Container(
-              color: Colors.black.withOpacity(0.4),
+              color: Colors.black.withValues(alpha: 0.4),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                 child: const SizedBox.expand(),
               ),
             ),
-            
+
             // Dialog
             Center(
               child: TweenAnimationBuilder(
@@ -76,7 +76,7 @@ class CustomDialogs {
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.15),
+                              color: Colors.black.withValues(alpha: 0.15),
                               blurRadius: 24,
                               spreadRadius: 0,
                               offset: const Offset(0, 8),
@@ -92,11 +92,11 @@ class CustomDialogs {
                               width: 60,
                               margin: const EdgeInsets.only(top: 16),
                               decoration: BoxDecoration(
-                                color: accentColor.withOpacity(0.3),
+                                color: accentColor.withValues(alpha: 0.3),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
-                            
+
                             Padding(
                               padding: const EdgeInsets.all(20),
                               child: Column(
@@ -106,7 +106,7 @@ class CustomDialogs {
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: accentColor.withOpacity(0.1),
+                                      color: accentColor.withValues(alpha: 0.1),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -116,7 +116,7 @@ class CustomDialogs {
                                     ),
                                   ),
                                   const SizedBox(height: 16),
-                                  
+
                                   // Title
                                   Text(
                                     title,
@@ -128,20 +128,25 @@ class CustomDialogs {
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: 8),
-                                  
+
                                   // Message
                                   Text(
                                     message,
                                     style: TextStyle(
                                       fontSize: 14,
-                                      color: Get.theme.textTheme.bodyLarge?.color?.withOpacity(0.7),
+                                      color: Get
+                                          .theme
+                                          .textTheme
+                                          .bodyLarge
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
                                       height: 1.4,
                                       letterSpacing: -0.2,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: 24),
-                                  
+
                                   // Action Buttons
                                   Row(
                                     children: [
@@ -154,10 +159,16 @@ class CustomDialogs {
                                               onCancel?.call();
                                             },
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 10,
+                                                  ),
                                               decoration: BoxDecoration(
-                                                color: Colors.grey.withOpacity(0.1),
-                                                borderRadius: BorderRadius.circular(12),
+                                                color: Colors.grey.withValues(
+                                                  alpha: 0.1,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
                                               ),
                                               child: Center(
                                                 child: Text(
@@ -182,10 +193,13 @@ class CustomDialogs {
                                             onConfirm?.call();
                                           },
                                           child: Container(
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: accentColor,
-                                              borderRadius: BorderRadius.circular(12),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
                                             child: Center(
                                               child: Text(

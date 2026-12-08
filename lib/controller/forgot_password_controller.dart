@@ -4,7 +4,7 @@ import 'package:codeit/model/forgot_password_model.dart';
 import 'package:codeit/services/auth_service.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 class ForgotPasswordController extends GetxController {
@@ -14,18 +14,20 @@ class ForgotPasswordController extends GetxController {
   final confirmPasswordController = TextEditingController();
   final isLoading = false.obs;
   var message = ForgotPasswordModel(success: false).obs;
-  // Send OTP Method
-  Future<void> sendOtp(String email) async {
-    if (email.isEmpty) return;
+
+  Future<void> sendOtp(String email, {bool navigate = true}) async {
+    if (email.trim().isEmpty) return;
     try {
       isLoading(true);
-      var response = await AuthService.forgotPassword(email.trim());
-      var result = ForgotPasswordModel.fromJson(response.data);
+      final response = await AuthService.forgotPassword(email.trim());
+      final result = ForgotPasswordModel.fromJson(response.data);
       if (result.success == true) {
         CustomDialogs.success(
-          title: "Success",
-          message: "OTP sent to your email",
-          onConfirm: () => Get.toNamed(AppRoutes.otpVerification),
+          title: "OTP Sent",
+          message: "A 6-digit verification code has been sent to your email.",
+          onConfirm: navigate
+              ? () => Get.toNamed(AppRoutes.otpVerification)
+              : null,
         );
       } else {
         CustomDialogs.warning(
@@ -33,39 +35,47 @@ class ForgotPasswordController extends GetxController {
           message: "We can't find a user with that email address.",
         );
       }
+    } catch (_) {
+      CustomDialogs.warning(
+        title: "Error",
+        message: "Failed to send OTP. Please check your email and try again.",
+      );
     } finally {
       isLoading(false);
     }
   }
 
-  //Verify OTP Method
   Future<void> verifyOtp(String otp) async {
     if (otp.length != 6) return;
     try {
-      var response = await AuthService.verifyOtp(emailController.text, otp);
+      isLoading(true);
+      final response = await AuthService.verifyOtp(
+        emailController.text.trim(),
+        otp.trim(),
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         CustomDialogs.success(
-          title: "Success",
-          message: "OTP verified successfully",
+          title: "Verified",
+          message: "OTP verified successfully.",
           onConfirm: () => Get.toNamed(AppRoutes.resetPassword),
         );
       } else {
         CustomDialogs.warning(title: "Error", message: "Invalid OTP");
       }
-    } catch (e) {
+    } catch (_) {
       CustomDialogs.warning(title: "Error", message: "Invalid OTP");
+    } finally {
+      isLoading(false);
     }
   }
 
-  //Rest TextFormField After Success
   void reset() {
-    emailController.text = "";
-    otpController.text = "";
-    newPasswordController.text = "";
-    confirmPasswordController.text = "";
+    emailController.clear();
+    otpController.clear();
+    newPasswordController.clear();
+    confirmPasswordController.clear();
   }
 
-  //Reset Password Method
   Future<void> resetPassword() async {
     if (newPasswordController.text != confirmPasswordController.text) {
       CustomDialogs.warning(title: "Error", message: "Passwords do not match");
@@ -73,26 +83,37 @@ class ForgotPasswordController extends GetxController {
     }
 
     try {
-      var token = StorageController().getToken();
- 
-      var authController = Get.find<AuthController>();
-   
-      if (token !=null){
-        await authController.getProfle();
+      isLoading(true);
+      final token = StorageController().getToken();
+      final authController = Get.find<AuthController>();
+
+      String targetEmail = emailController.text.trim();
+      if (token != null && token.isNotEmpty) {
+        if (authController.profile.value.user?.email == null) {
+          await authController.getProfle();
+        }
+        targetEmail =
+            authController.profile.value.user?.email?.trim() ?? targetEmail;
       }
-      var response = await AuthService.resetPassword(
-        token == null
-            ? emailController.text.trim()
-            : authController.profile.value.user!.email!.trim(),
+
+      if (targetEmail.isEmpty) {
+        CustomDialogs.warning(
+          title: "Error",
+          message: "Unable to determine your email address.",
+        );
+        return;
+      }
+
+      final response = await AuthService.resetPassword(
+        targetEmail,
         newPasswordController.text.trim(),
         confirmPasswordController.text.trim(),
       );
 
-     
       if (response.statusCode == 200 || response.statusCode == 201) {
         CustomDialogs.success(
-          title: "Success",
-          message: "Password reset successfully",
+          title: "Password Updated",
+          message: "Your password has been reset successfully.",
           onConfirm: () {
             reset();
             Get.offAllNamed(AppRoutes.login);
@@ -104,11 +125,13 @@ class ForgotPasswordController extends GetxController {
           message: "Failed to reset password",
         );
       }
-    } catch (e) {
+    } catch (_) {
       CustomDialogs.warning(
         title: "Error",
-        message: "Failed to reset password",
+        message: "Failed to reset password. Please try again.",
       );
+    } finally {
+      isLoading(false);
     }
   }
 

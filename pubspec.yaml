@@ -50,6 +50,7 @@ dependencies:
   local_auth: ^3.0.1
 
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

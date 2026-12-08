@@ -3,8 +3,9 @@ import 'package:codeit/controller/course_controller.dart';
 import 'package:codeit/controller/video_controller.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
-import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
+import 'package:codeit/utils/helper.dart';
+import 'package:codeit/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 class CourseView extends GetView<CourseController> {
@@ -13,138 +14,202 @@ class CourseView extends GetView<CourseController> {
   @override
   Widget build(BuildContext context) {
     final videoController = Get.find<VideoController>();
-    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(
-        title: Text("Recorded Videos"),
-         backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-       
-      ),
+      appBar: AppBar(title: const Text("Recorded Videos")),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return LinearProgressIndicator();
+          return const Center(
+            child: CircularProgressIndicator(color: AppColor.primaryOrange),
+          );
         }
 
         final courseDetails = controller.course.value.courseDetails;
         final videos = courseDetails?.videos ?? [];
+        final enrollmentId = courseDetails?.enrollmentId;
 
         return RefreshIndicator(
-          onRefresh: () async{
-            controller.getCourse(int.parse(courseDetails!.course!.id.toString()));
+          color: AppColor.primaryOrange,
+          onRefresh: () async {
+            if (enrollmentId != null) {
+              await controller.getCourse(enrollmentId);
+            }
           },
           child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // Beautiful Course Banner
               SliverToBoxAdapter(
-                child: Stack(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 16/9,
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: CachedNetworkImage(
-                          imageUrl: courseDetails?.course?.image ?? '',
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey.shade200,
-                            child: const Center(child: CircularProgressIndicator()),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color: Colors.grey.shade300,
-                            child: const Icon(Icons.image_not_supported, size: 60),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Gradient Overlay
-                    Positioned.fill(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black54,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Course Title on Banner
-                    Positioned(
-                      bottom: 20,
-                      left: 20,
-                      right: 20,
-                      child: Text(
-                        courseDetails?.course?.name ?? "Course Videos",
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          shadows: const [
-                            Shadow(color: Colors.black87, blurRadius: 8),
-                          ],
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const Gap(8),
-          
-                    // Video Count
-                    Row(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
                       children: [
-                        Icon(Icons.video_library_rounded, color: theme.colorScheme.primary),
-                        const Gap(8),
-                        Text(
-                          "${videos.length} Video Lessons",
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                        AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: CachedNetworkImage(
+                            imageUrl: courseDetails?.course?.image ?? '',
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Container(
+                              color: Colors.grey.shade200,
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColor.primaryOrange,
+                                ),
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => Container(
+                              color: AppColor.darkNavy,
+                              child: const Icon(
+                                Icons.play_lesson_rounded,
+                                size: 54,
+                                color: Colors.white54,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Color(0xCC0F172A)],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 16,
+                          left: 16,
+                          right: 16,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryOrange,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  "${videos.length} Lessons",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                courseDetails?.course?.name ?? "Course Videos",
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.25,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-          
-                    const Gap(24),
-          
-                    // Section Title
-                    Text(
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    if (courseDetails?.mentor != null &&
+                        courseDetails!.mentor.toString().isNotEmpty) ...[
+                      AppSurfaceCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        radius: 14,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryOrangeLight,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.person_outline_rounded,
+                                color: AppColor.primaryOrange,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                "Mentor: ${courseDetails.mentor}",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.darkNavy,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    const Text(
                       "Course Content",
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.darkNavy,
                       ),
                     ),
-          
-                    const Gap(16),
-          
-                    // Modern Video List
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: videos.length,
-                      itemBuilder: (context, index) {
-                        final video = videos[index];
-                        return VideoCard(
-                          video: video,
-                          onTap: () {
-                            videoController.initPlayer(video.videoId!);
-                            Get.toNamed(AppRoutes.video, arguments: video);
-                          },
-                        );
-                      },
-                    ),
+                    const SizedBox(height: 12),
+                    if (videos.isEmpty)
+                      const AppEmptyState(
+                        icon: Icons.video_library_outlined,
+                        title: "No videos yet",
+                        subtitle:
+                            "Recorded class sessions will appear here once uploaded.",
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: videos.length,
+                        itemBuilder: (context, index) {
+                          final video = videos[index];
+                          return _LessonCard(
+                            index: index + 1,
+                            video: video,
+                            onTap: () {
+                              final rawId = video.videoId ?? "";
+                              if (rawId.trim().isEmpty) {
+                                CustomDialogs.quickError(
+                                  message: "Video link is unavailable.",
+                                );
+                                return;
+                              }
+                              videoController.initPlayer(
+                                rawId,
+                                videoArg: video,
+                              );
+                              Get.toNamed(AppRoutes.video, arguments: video);
+                            },
+                          );
+                        },
+                      ),
                   ]),
                 ),
               ),
@@ -156,92 +221,99 @@ class CourseView extends GetView<CourseController> {
   }
 }
 
-// Modern & Clean Video Card
-class VideoCard extends StatelessWidget {
+class _LessonCard extends StatelessWidget {
+  final int index;
   final dynamic video;
   final VoidCallback onTap;
 
-  const VideoCard({
-    super.key,
+  const _LessonCard({
+    required this.index,
     required this.video,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      color: Colors.grey.shade50,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: .5,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColor.borderColor),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              // Thumbnail + Play Button
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 62,
-                      height: 62,
-                      color: Colors.grey.shade50,
-                      child: const Icon(Icons.play_circle_outline, size: 40, color: Colors.grey),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColor.primaryOrangeLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    index.toString().padLeft(2, '0'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.primaryOrange,
+                      fontSize: 15,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                ],
+                ),
               ),
-
-              const Gap(8),
-
-              // Video Details
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      video.title ?? "Video Title",
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      video.title ?? "Untitled Lesson",
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.darkNavy,
                         height: 1.25,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const Gap(10),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(Icons.calendar_today_rounded,
-                            size: 16, color: theme.textTheme.bodySmall?.color),
-                        const Gap(6),
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 13,
+                          color: AppColor.subtitleColor,
+                        ),
+                        const SizedBox(width: 5),
                         Text(
                           "Posted: ${video.posted ?? 'N/A'}",
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey.shade600,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColor.subtitleColor,
                           ),
                         ),
                       ],
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColor.primaryOrange,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 20,
                 ),
               ),
             ],
