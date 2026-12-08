@@ -56,13 +56,15 @@ class DashboardView extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColor.backgroundColor,
+                      color: AppColor.primaryOrangeLight,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColor.borderColor),
+                      border: Border.all(
+                        color: AppColor.primaryOrange.withValues(alpha: 0.25),
+                      ),
                     ),
                     child: const Icon(
                       Icons.menu_rounded,
-                      color: AppColor.darkNavy,
+                      color: AppColor.primaryOrange,
                       size: 20,
                     ),
                   ),
@@ -75,14 +77,16 @@ class DashboardView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColor.backgroundColor,
+                color: const Color(0xFFEEF2FF),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColor.borderColor),
+                border: Border.all(
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.25),
+                ),
               ),
               child: const Text(
                 "v4.0.9",
                 style: TextStyle(
-                  color: AppColor.subtitleColor,
+                  color: Color(0xFF4F46E5),
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -91,13 +95,22 @@ class DashboardView extends StatelessWidget {
             const SizedBox(width: 10),
             Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: AppColor.primaryOrangeLight,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFF7D33), AppColor.primaryOrange],
+                  ),
+                ),
+                alignment: Alignment.center,
                 child: Text(
                   initials.isEmpty ? "S" : initials,
                   style: const TextStyle(
-                    color: AppColor.primaryOrange,
+                    color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
@@ -136,22 +149,25 @@ class DashboardView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Modern Hero Banner
+                      // Vibrant Gradient Hero Banner
                       _buildHeroBanner(firstName),
                       const SizedBox(height: 18),
 
-                      // Quick Actions Row
+                      // Colorful Quick Actions Strip
                       _buildQuickActions(courseController),
                       const SizedBox(height: 18),
 
-                      // Bento Stats Cards
+                      // Vibrant Gradient Bento Stat Cards
                       Row(
                         children: [
                           Expanded(
-                            child: _buildBentoStatCard(
+                            child: _buildGradientStatCard(
                               icon: Icons.menu_book_rounded,
-                              accentColor: const Color(0xFF2563EB),
-                              bgColor: const Color(0xFFEFF6FF),
+                              colors: const [
+                                Color(0xFF2563EB),
+                                Color(0xFF4F46E5),
+                              ],
+                              shadowColor: const Color(0xFF2563EB),
                               title: 'Active Courses',
                               value: '${courseController.activeCourses.value}',
                               onTap: () => Get.toNamed(AppRoutes.mycourse),
@@ -159,10 +175,13 @@ class DashboardView extends StatelessWidget {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: _buildBentoStatCard(
+                            child: _buildGradientStatCard(
                               icon: Icons.workspace_premium_rounded,
-                              accentColor: AppColor.primaryOrange,
-                              bgColor: AppColor.primaryOrangeLight,
+                              colors: const [
+                                Color(0xFFF36F21),
+                                Color(0xFFF59E0B),
+                              ],
+                              shadowColor: AppColor.primaryOrange,
                               title: 'Certificates',
                               value:
                                   '${certificateController.certificates.value.data.length}',
@@ -235,7 +254,12 @@ class DashboardView extends StatelessWidget {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColor.primaryOrangeLight,
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF7D33),
+                                    AppColor.primaryOrange,
+                                  ],
+                                ),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Row(
@@ -246,14 +270,14 @@ class DashboardView extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColor.primaryOrange,
+                                      color: Colors.white,
                                     ),
                                   ),
                                   SizedBox(width: 4),
                                   Icon(
                                     Icons.arrow_forward_rounded,
                                     size: 14,
-                                    color: AppColor.primaryOrange,
+                                    color: Colors.white,
                                   ),
                                 ],
                               ),
@@ -332,16 +356,16 @@ class DashboardView extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0F172A),
-            Color(0xFF1E293B),
-            Color(0xFF3A1D12),
+            Color(0xFF1E1B4B),
+            Color(0xFF4338CA),
+            Color(0xFFF36F21),
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColor.darkNavy.withValues(alpha: 0.16),
-            blurRadius: 20,
+            color: const Color(0xFF4338CA).withValues(alpha: 0.24),
+            blurRadius: 22,
             offset: const Offset(0, 10),
           ),
         ],
@@ -349,26 +373,26 @@ class DashboardView extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -28,
-            top: -28,
+            right: -30,
+            top: -30,
             child: Container(
-              width: 130,
-              height: 130,
+              width: 140,
+              height: 140,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColor.primaryOrange.withValues(alpha: 0.14),
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
           ),
           Positioned(
-            right: 28,
-            bottom: -42,
+            right: 40,
+            bottom: -45,
             child: Container(
-              width: 100,
-              height: 100,
+              width: 110,
+              height: 110,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.05),
+                color: const Color(0xFFFBBF24).withValues(alpha: 0.18),
               ),
             ),
           ),
@@ -383,16 +407,16 @@ class DashboardView extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColor.primaryOrange.withValues(alpha: 0.2),
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppColor.primaryOrange.withValues(alpha: 0.4),
+                      color: Colors.white.withValues(alpha: 0.3),
                     ),
                   ),
                   child: const Text(
                     "STUDENT PORTAL",
                     style: TextStyle(
-                      color: Color(0xFFFFB284),
+                      color: Colors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
@@ -410,11 +434,11 @@ class DashboardView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   "Pick up where you left off, join live sessions, and download your certificates.",
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.white70,
+                    color: Colors.white.withValues(alpha: 0.88),
                     height: 1.45,
                   ),
                 ),
@@ -425,8 +449,8 @@ class DashboardView extends StatelessWidget {
                     icon: const Icon(Icons.explore_rounded, size: 18),
                     label: const Text("Explore Upcoming Classes"),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primaryOrange,
-                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF1E1B4B),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 12,
@@ -451,6 +475,7 @@ class DashboardView extends StatelessWidget {
         icon: Icons.play_lesson_rounded,
         label: 'Courses',
         color: const Color(0xFF2563EB),
+        bg: const Color(0xFFEFF6FF),
         onTap: () {
           courseController.getCourses();
           Get.toNamed(AppRoutes.mycourse);
@@ -461,18 +486,21 @@ class DashboardView extends StatelessWidget {
           icon: Icons.event_available_rounded,
           label: 'Upcoming',
           color: AppColor.primaryOrange,
+          bg: AppColor.primaryOrangeLight,
           onTap: () => Get.toNamed(AppRoutes.upcoming),
         ),
       (
         icon: Icons.workspace_premium_rounded,
         label: 'Certificates',
         color: const Color(0xFF9333EA),
+        bg: const Color(0xFFFAF5FF),
         onTap: () => Get.toNamed(AppRoutes.certificates),
       ),
       (
         icon: Icons.receipt_long_rounded,
         label: 'Receipts',
         color: AppColor.successGreen,
+        bg: AppColor.successBg,
         onTap: () => Get.toNamed(AppRoutes.receipts),
       ),
     ];
@@ -481,36 +509,43 @@ class DashboardView extends StatelessWidget {
       children: actions.map((item) {
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: item == actions.last ? 0 : 10,
-            ),
+            padding: EdgeInsets.only(right: item == actions.last ? 0 : 10),
             child: InkWell(
               onTap: item.onTap,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColor.borderColor),
+                  color: item.bg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: item.color.withValues(alpha: 0.22),
+                  ),
                 ),
                 child: Column(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
-                        color: item.color.withValues(alpha: 0.12),
+                        color: item.color,
                         borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: item.color.withValues(alpha: 0.28),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      child: Icon(item.icon, color: item.color, size: 20),
+                      child: Icon(item.icon, color: Colors.white, size: 19),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       item.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColor.darkNavy,
+                        color: item.color,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -525,20 +560,34 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildBentoStatCard({
+  Widget _buildGradientStatCard({
     required IconData icon,
-    required Color accentColor,
-    required Color bgColor,
+    required List<Color> colors,
+    required Color shadowColor,
     required String title,
     required String value,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AppSurfaceCard(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
         padding: const EdgeInsets.all(16),
-        radius: 20,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: shadowColor.withValues(alpha: 0.26),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -546,17 +595,17 @@ class DashboardView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: bgColor,
+                    color: Colors.white.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: accentColor, size: 22),
+                  child: Icon(icon, color: Colors.white, size: 22),
                 ),
                 Icon(
                   Icons.arrow_outward_rounded,
                   size: 18,
-                  color: AppColor.subtitleColor.withValues(alpha: 0.7),
+                  color: Colors.white.withValues(alpha: 0.85),
                 ),
               ],
             ),
@@ -566,17 +615,17 @@ class DashboardView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: AppColor.darkNavy,
+                color: Colors.white,
                 height: 1,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColor.subtitleColor,
+                color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -589,14 +638,18 @@ class DashboardView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFECFDF5), Colors.white],
+        ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: AppColor.successGreen.withValues(alpha: 0.45),
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColor.successGreen.withValues(alpha: 0.08),
+            color: AppColor.successGreen.withValues(alpha: 0.1),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -607,13 +660,13 @@ class DashboardView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColor.successBg,
+              color: AppColor.successGreen,
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
               Icons.videocam_rounded,
-              color: AppColor.successGreen,
-              size: 26,
+              color: Colors.white,
+              size: 24,
             ),
           ),
           const SizedBox(width: 14),
@@ -674,7 +727,7 @@ class DashboardView extends StatelessWidget {
         border: Border.all(color: AppColor.borderColor),
         boxShadow: [
           BoxShadow(
-            color: AppColor.darkNavy.withValues(alpha: 0.03),
+            color: AppColor.darkNavy.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -774,23 +827,33 @@ class DashboardView extends StatelessWidget {
                               : AppColor.successGreen,
                         ),
                         const Spacer(),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.play_circle_fill_rounded,
-                              size: 16,
-                              color: AppColor.primaryOrange,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              "${course.lessons ?? 0} Videos",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColor.darkNavy,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.primaryOrangeLight,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.play_circle_fill_rounded,
+                                size: 14,
+                                color: AppColor.primaryOrange,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Text(
+                                "${course.lessons ?? 0} Videos",
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColor.primaryOrange,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

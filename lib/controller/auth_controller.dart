@@ -95,12 +95,30 @@ class AuthController extends GetxController {
     countryCode.value = code;
   }
 
+  void loadRememberedCredentials() {
+    final storage = StorageController();
+    final remembered = storage.getRememberMe();
+    isRemember.value = remembered;
+    if (remembered) {
+      email.text = storage.getRememberEmail() ?? "";
+      password.text = storage.getRememberPassword() ?? "";
+    }
+  }
+
   void reset() {
     name.clear();
-    email.clear();
     whatsApp.clear();
-    password.clear();
     countryCode.value = "+977";
+    final storage = StorageController();
+    if (storage.getRememberMe()) {
+      isRemember.value = true;
+      email.text = storage.getRememberEmail() ?? "";
+      password.text = storage.getRememberPassword() ?? "";
+    } else {
+      isRemember.value = false;
+      email.clear();
+      password.clear();
+    }
   }
 
   void visibility() {
@@ -117,7 +135,13 @@ class AuthController extends GetxController {
       loginMessage.value = LoginModel.fromJson(response.data);
       if (loginMessage.value.success == true &&
           (loginMessage.value.token?.isNotEmpty ?? false)) {
-        await StorageController().saveLogin(
+        final storage = StorageController();
+        await storage.saveRememberMe(
+          isRemember.value,
+          email.text.trim(),
+          password.text.trim(),
+        );
+        await storage.saveLogin(
           loginMessage.value.token!,
           email.text.trim(),
           password.text.trim(),
@@ -160,6 +184,7 @@ class AuthController extends GetxController {
 
       if (result.success == true) {
         final storageController = Get.find<StorageController>();
+        await storageController.saveRememberMe(false, "", "");
         await storageController.deleteToken();
         await storageController.deleteBiometric();
         biometric.value = false;
@@ -198,7 +223,13 @@ class AuthController extends GetxController {
       loginMessage.value = LoginModel.fromJson(response.data);
       if (loginMessage.value.success == true &&
           (loginMessage.value.token?.isNotEmpty ?? false)) {
-        await StorageController().saveLogin(
+        final storage = StorageController();
+        await storage.saveRememberMe(
+          isRemember.value,
+          email.text.trim(),
+          password.text.trim(),
+        );
+        await storage.saveLogin(
           loginMessage.value.token!,
           email.text.trim(),
           password.text.trim(),
@@ -255,6 +286,7 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    loadRememberedCredentials();
     checkAuth();
   }
 }
