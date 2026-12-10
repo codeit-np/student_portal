@@ -1,4 +1,3 @@
-
 import 'package:codeit/bindings/order_bindings.dart';
 import 'package:codeit/bindings/receipt_bindings.dart';
 import 'package:codeit/bindings/terms_condition_binding.dart';
@@ -28,20 +27,45 @@ class AppPages {
   static var routes = [
     GetPage(name: AppRoutes.splash, page: () => SplashView()),
     GetPage(name: AppRoutes.login, page: () => LoginView()),
-    GetPage(name: AppRoutes.dashboard, page: () => DashboardView(),binding: OrderBindings()),
+    GetPage(
+      name: AppRoutes.dashboard,
+      page: () => DashboardView(),
+      binding: OrderBindings(),
+    ),
     GetPage(name: AppRoutes.mycourse, page: () => MycourseView()),
     GetPage(name: AppRoutes.checkout, page: () => CheckoutView()),
-    GetPage(name: AppRoutes.upcoming, page: () => UpcomingClasses(),binding:UpcomingClassBinding()),
+    GetPage(
+      name: AppRoutes.upcoming,
+      page: () => UpcomingClasses(),
+      binding: UpcomingClassBinding(),
+    ),
     GetPage(name: AppRoutes.course, page: () => CourseView()),
     GetPage(name: AppRoutes.video, page: () => VideoView()),
     GetPage(name: AppRoutes.demoVideo, page: () => DemoVideoView()),
     GetPage(name: AppRoutes.confirmation, page: () => ConfirmationView()),
     GetPage(name: AppRoutes.certificates, page: () => CertificateView()),
-    GetPage(name: AppRoutes.terms, page: () => TermsConditionView(),binding: TermsConditionBinding()),
-    GetPage(name: AppRoutes.otpVerification, page: () => const OtpVerificationView()),
-     GetPage(name: AppRoutes.forgotPassword, page: () => const ForgotPasswordView()),
-    GetPage(name: AppRoutes.resetPassword, page: () => const ResetPasswordView()),
-    GetPage(name: AppRoutes.receipts, page: () => ReceiptView(),binding: ReceiptBindings()),
+    GetPage(
+      name: AppRoutes.terms,
+      page: () => TermsConditionView(),
+      binding: TermsConditionBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.otpVerification,
+      page: () => const OtpVerificationView(),
+    ),
+    GetPage(
+      name: AppRoutes.forgotPassword,
+      page: () => const ForgotPasswordView(),
+    ),
+    GetPage(
+      name: AppRoutes.resetPassword,
+      page: () => const ResetPasswordView(),
+    ),
+    GetPage(
+      name: AppRoutes.receipts,
+      page: () => ReceiptView(),
+      binding: ReceiptBindings(),
+    ),
     GetPage(name: AppRoutes.nointernet, page: () => NoInternetPage()),
     GetPage(name: AppRoutes.deleteaccount, page: () => DeleteAccountView()),
   ];

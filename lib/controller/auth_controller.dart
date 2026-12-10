@@ -7,7 +7,7 @@ import 'package:codeit/services/auth_service.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 

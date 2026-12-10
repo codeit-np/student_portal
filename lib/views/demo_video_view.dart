@@ -261,9 +261,9 @@ class _DemoVideoViewState extends State<DemoVideoView> {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            Color(0xFFFF7D33),
+                            Color(0xFFE86346),
                             AppColor.primaryOrange,
-                            Color(0xFFEA580C),
+                            AppColor.primaryOrangeDark,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(14),

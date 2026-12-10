@@ -63,7 +63,7 @@ class CertificateView extends GetView<CertificateController> {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFFF4EC), Color(0xFFFFE4D1)],
+                        colors: [AppColor.primaryOrangeLight, Color(0xFFFADBD4)],
                       ),
                       shape: BoxShape.circle,
                     ),
@@ -165,7 +165,7 @@ class CertificateView extends GetView<CertificateController> {
                                     end: Alignment.bottomRight,
                                     colors: [
                                       AppColor.primaryOrange,
-                                      Color(0xFFEA580C),
+                                      AppColor.primaryOrangeDark,
                                     ],
                                   ),
                                   borderRadius: BorderRadius.circular(16),
@@ -344,8 +344,8 @@ class _ModernCertificateCard extends StatelessWidget {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            Color(0xFFFFF4EC),
-                            Color(0xFFFFE5D3),
+                            AppColor.primaryOrangeLight,
+                            Color(0xFFFADBD4),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
@@ -521,9 +521,9 @@ class _GradientActionButton extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFFF7D33),
+            Color(0xFFE86346),
             AppColor.primaryOrange,
-            Color(0xFFEA580C),
+            AppColor.primaryOrangeDark,
           ],
         ),
         borderRadius: BorderRadius.circular(14),

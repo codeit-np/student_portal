@@ -77,16 +77,16 @@ class DashboardView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFEEF2FF),
+                color: AppColor.primaryOrangeLight,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: const Color(0xFF6366F1).withValues(alpha: 0.25),
+                  color: AppColor.primaryOrange.withValues(alpha: 0.25),
                 ),
               ),
               child: const Text(
-                "v4.0.9",
+                "v5.0.3",
                 style: TextStyle(
-                  color: Color(0xFF4F46E5),
+                  color: AppColor.primaryOrange,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -103,7 +103,7 @@ class DashboardView extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFFF7D33), AppColor.primaryOrange],
+                    colors: [Color(0xFFE86346), AppColor.primaryOrange],
                   ),
                 ),
                 alignment: Alignment.center,
@@ -164,10 +164,10 @@ class DashboardView extends StatelessWidget {
                             child: _buildGradientStatCard(
                               icon: Icons.menu_book_rounded,
                               colors: const [
-                                Color(0xFF2563EB),
-                                Color(0xFF4F46E5),
+                                AppColor.darkNavy,
+                                Color(0xFF334155),
                               ],
-                              shadowColor: const Color(0xFF2563EB),
+                              shadowColor: AppColor.darkNavy,
                               title: 'Active Courses',
                               value: '${courseController.activeCourses.value}',
                               onTap: () => Get.toNamed(AppRoutes.mycourse),
@@ -178,8 +178,8 @@ class DashboardView extends StatelessWidget {
                             child: _buildGradientStatCard(
                               icon: Icons.workspace_premium_rounded,
                               colors: const [
-                                Color(0xFFF36F21),
-                                Color(0xFFF59E0B),
+                                Color(0xFFE86346),
+                                AppColor.primaryOrangeDark,
                               ],
                               shadowColor: AppColor.primaryOrange,
                               title: 'Certificates',
@@ -256,7 +256,7 @@ class DashboardView extends StatelessWidget {
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFFF7D33),
+                                    Color(0xFFE86346),
                                     AppColor.primaryOrange,
                                   ],
                                 ),
@@ -356,15 +356,15 @@ class DashboardView extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF1E1B4B),
-            Color(0xFF4338CA),
-            Color(0xFFF36F21),
+            AppColor.darkNavy,
+            AppColor.primaryOrangeDark,
+            AppColor.primaryOrange,
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4338CA).withValues(alpha: 0.24),
+            color: AppColor.primaryOrange.withValues(alpha: 0.24),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -392,7 +392,7 @@ class DashboardView extends StatelessWidget {
               height: 110,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFFBBF24).withValues(alpha: 0.18),
+                color: const Color(0xFFE86346).withValues(alpha: 0.22),
               ),
             ),
           ),
@@ -450,7 +450,7 @@ class DashboardView extends StatelessWidget {
                     label: const Text("Explore Upcoming Batches"),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF1E1B4B),
+                      foregroundColor: AppColor.primaryOrangeDark,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 12,
@@ -474,8 +474,8 @@ class DashboardView extends StatelessWidget {
       (
         icon: Icons.play_lesson_rounded,
         label: 'Courses',
-        color: const Color(0xFF2563EB),
-        bg: const Color(0xFFEFF6FF),
+        color: AppColor.primaryOrange,
+        bg: AppColor.primaryOrangeLight,
         onTap: () {
           courseController.getCourses();
           Get.toNamed(AppRoutes.mycourse);
@@ -485,8 +485,8 @@ class DashboardView extends StatelessWidget {
         (
           icon: Icons.event_available_rounded,
           label: 'Upcoming',
-          color: AppColor.primaryOrange,
-          bg: AppColor.primaryOrangeLight,
+          color: AppColor.darkNavy,
+          bg: const Color(0xFFF1F5F9),
           onTap: () => Get.toNamed(AppRoutes.upcoming),
         ),
       (
@@ -819,6 +819,7 @@ class DashboardView extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
                           child: StatusPill(
@@ -828,7 +829,7 @@ class DashboardView extends StatelessWidget {
                                 : AppColor.successGreen,
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -931,7 +932,7 @@ class DashboardView extends StatelessWidget {
                           child: Text(
                             initials,
                             style: const TextStyle(
-                              color: Color(0xFFFFB284),
+                              color: Color(0xFFF49781),
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                             ),
@@ -1093,30 +1094,33 @@ class DashboardView extends StatelessWidget {
     required VoidCallback onTap,
     bool selected = false,
   }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Material(
         color: selected
             ? AppColor.primaryOrange.withValues(alpha: 0.2)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: ListTile(
-        dense: true,
-        leading: Icon(
-          icon,
-          color: selected ? AppColor.primaryOrange : Colors.white70,
-          size: 20,
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.9),
-            fontSize: 14,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          dense: true,
+          leading: Icon(
+            icon,
+            color: selected ? AppColor.primaryOrange : Colors.white70,
+            size: 20,
           ),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: selected
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.9),
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+          onTap: onTap,
         ),
-        onTap: onTap,
       ),
     );
   }

@@ -1,9 +1,13 @@
 import 'package:codeit/controller/auth_controller.dart';
 import 'package:codeit/controller/receipt_controller.dart';
 import 'package:codeit/utils/app_color.dart';
+import 'package:codeit/utils/helper.dart';
+import 'package:codeit/utils/receipt_pdf.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:get/get.dart';
+import 'package:printing/printing.dart';
 
 class ReceiptView extends GetView<ReceiptController> {
   const ReceiptView({super.key});
@@ -594,6 +598,77 @@ class _ReceiptDocumentCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            height: 46,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFE86346),
+                  AppColor.primaryOrange,
+                  AppColor.primaryOrangeDark,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColor.primaryOrange.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () async {
+                final box = context.findRenderObject() as RenderBox?;
+                final bounds = box != null
+                    ? box.localToGlobal(Offset.zero) & box.size
+                    : null;
+                Loader.show(context);
+                try {
+                  final bytes = await ReceiptPdf.generate(
+                    receipt: receipt,
+                    studentName: studentName,
+                    studentPhone: studentPhone,
+                    formattedSubtotal: formattedSubtotal,
+                    formattedVat: formattedVat,
+                    formattedTotal: formattedTotal,
+                    amountInWords: amountInWords,
+                  );
+                  await Printing.sharePdf(
+                    bytes: bytes,
+                    filename: 'receipt_${receipt.receiptId ?? 'codeit'}.pdf',
+                    bounds: bounds,
+                  );
+                } catch (e, st) {
+                  debugPrint('PDF export error: $e\n$st');
+                  CustomDialogs.quickError(
+                    message: 'Failed to export receipt PDF: $e',
+                  );
+                } finally {
+                  Loader.hide();
+                }
+              },
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+              label: const Text(
+                'Download Receipt (PDF)',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

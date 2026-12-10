@@ -1,5 +1,5 @@
 import 'package:codeit/utils/app_color.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Responsive centered container for auth and form screens.
 class ResponsiveAuthShell extends StatelessWidget {
@@ -19,7 +19,7 @@ class ResponsiveAuthShell extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF8F3), AppColor.backgroundColor],
+          colors: [AppColor.primaryOrangeLight, AppColor.backgroundColor],
         ),
       ),
       child: SafeArea(
@@ -169,12 +169,16 @@ class StatusPill extends StatelessWidget {
             Icon(icon, size: 13, color: color),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
           ),
         ],

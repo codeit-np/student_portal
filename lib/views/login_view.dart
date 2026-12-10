@@ -41,7 +41,7 @@ class _LoginViewState extends State<LoginView> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFFF5EE),
+              Color(0xFFFDF1EE),
               Color(0xFFF8FAFC),
               Color(0xFFF1F5F9),
             ],
@@ -287,9 +287,9 @@ class _LoginViewState extends State<LoginView> {
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                   colors: [
-                                    Color(0xFFFF7D33),
+                                    Color(0xFFE86346),
                                     AppColor.primaryOrange,
-                                    Color(0xFFEA580C),
+                                    AppColor.primaryOrangeDark,
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(14),

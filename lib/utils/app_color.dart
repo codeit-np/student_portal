@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class AppColor {
-  static const primaryOrange = Color(0xFFF36F21);
-  static const primaryOrangeDark = Color(0xFFD9580E);
-  static const primaryOrangeLight = Color(0xFFFFF4EC);
+  static const primaryOrange = Color(0xFFDC4A2A);
+  static const primaryOrangeDark = Color(0xFFB8371B);
+  static const primaryOrangeLight = Color(0xFFFDF1EE);
   static const darkNavy = Color(0xFF0F172A);
   static const textColor = Color(0xFF1E293B);
   static const subtitleColor = Color(0xFF64748B);

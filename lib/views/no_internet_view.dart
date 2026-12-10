@@ -1,6 +1,6 @@
 import 'package:codeit/controller/connectivity_controller.dart';
 import 'package:codeit/utils/app_color.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class NoInternetPage extends StatefulWidget {

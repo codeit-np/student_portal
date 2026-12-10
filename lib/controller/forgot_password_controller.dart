@@ -4,7 +4,7 @@ import 'package:codeit/model/forgot_password_model.dart';
 import 'package:codeit/services/auth_service.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class ForgotPasswordController extends GetxController {
