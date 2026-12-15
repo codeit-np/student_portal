@@ -26,6 +26,9 @@ class Datum {
         required this.lessons,
         required this.duration,
         required this.status,
+        this.classStatus,
+        this.whatsappLink,
+        this.classStartDate,
     });
 
     final int? enrollmentId;
@@ -36,6 +39,9 @@ class Datum {
     final int? lessons;
     final String? duration;
     final String? status;
+    final String? classStatus;
+    final String? whatsappLink;
+    final String? classStartDate;
 
     factory Datum.fromJson(Map<String, dynamic> json){ 
         return Datum(
@@ -47,6 +53,9 @@ class Datum {
             lessons: json["lessons"],
             duration: json["duration"],
             status: json["status"],
+            classStatus: json["class_status"]?.toString(),
+            whatsappLink: json["whatsapp_link"]?.toString(),
+            classStartDate: json["class_start_date"]?.toString(),
         );
     }
 

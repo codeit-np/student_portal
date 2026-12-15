@@ -6,6 +6,7 @@ import 'package:codeit/utils/helper.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MycourseView extends StatefulWidget {
   const MycourseView({super.key});
@@ -285,6 +286,9 @@ class _ModernCourseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isPending = course.status?.toLowerCase() == "pending";
     final duration = course.duration?.toString() ?? "";
+    final whatsappUrl = course.whatsappLink?.toString().trim() ?? "";
+    final hasStarted = course.classStatus != 'not_started';
+    final showWhatsApp = !isPending && hasStarted && whatsappUrl.isNotEmpty;
 
     final cardBody = Padding(
       padding: EdgeInsets.all(expandBody ? 12 : 16),
@@ -367,6 +371,42 @@ class _ModernCourseCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
+              if (showWhatsApp) ...[
+                InkWell(
+                  onTap: () => _openWhatsApp(whatsappUrl),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: expandBody ? 10 : 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D9488),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.chat_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'Group',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Icon(
                 isPending
                     ? Icons.hourglass_top_rounded
@@ -543,5 +583,34 @@ class _ModernCourseCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openWhatsApp(String url) async {
+    var trimmed = url.trim();
+    if (trimmed.isEmpty) {
+      CustomDialogs.quickError(message: 'Group link is not available');
+      return;
+    }
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      trimmed = 'https://$trimmed';
+    }
+    try {
+      final uri = Uri.parse(trimmed);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        final fallback = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+        );
+        if (!fallback) {
+          CustomDialogs.quickError(message: 'Could not open WhatsApp group');
+        }
+      }
+    } catch (_) {
+      CustomDialogs.quickError(message: 'Invalid WhatsApp group link');
+    }
   }
 }
