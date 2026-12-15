@@ -77,7 +77,7 @@ class _MycourseViewState extends State<MycourseView> {
                 icon: Icons.school_outlined,
                 title: "No courses enrolled yet",
                 subtitle:
-                    "Browse upcoming batches and enroll to start learning.",
+                    "Browse upcoming classes and enroll to start learning.",
               );
             }
 

@@ -15,7 +15,7 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(title: const Text("Upcoming Batches")),
+      appBar: AppBar(title: const Text("Upcoming Classes")),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(
@@ -27,8 +27,8 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
         if (classes.isEmpty) {
           return AppEmptyState(
             icon: Icons.event_available_outlined,
-            title: "No upcoming batches",
-            subtitle: "Check back soon for new upcoming batches.",
+            title: "No upcoming classes",
+            subtitle: "Check back soon for new upcoming classes.",
             actionLabel: "Retry",
             onAction: () => controller.getUpcomingClasses(),
           );
@@ -52,10 +52,10 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
                         horizontal: 20,
                         vertical: 20,
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
-                          Text(
-                            'Upcoming Batches',
+                          const Text(
+                            'Upcoming Classes',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 24,
@@ -63,14 +63,48 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
                               color: AppColor.darkNavy,
                             ),
                           ),
-                          SizedBox(height: 6),
-                          Text(
+                          const SizedBox(height: 6),
+                          const Text(
                             'Live interactive sessions on Google Meet with full recorded video access.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColor.subtitleColor,
                               height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColor.backgroundColor,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColor.borderColor),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 15,
+                                  color: AppColor.subtitleColor,
+                                ),
+                                SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Registration is not available in the app. New enrollments happen outside the app.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppColor.subtitleColor,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

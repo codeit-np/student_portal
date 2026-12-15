@@ -37,11 +37,11 @@ class UpcomingClassController extends GetxController {
       CustomDialogs.quickError(
         message: serverMsg?.isNotEmpty == true
             ? serverMsg!
-            : "Failed to load upcoming batches (${e.response?.statusCode ?? e.type.name})",
+            : "Failed to load upcoming classes (${e.response?.statusCode ?? e.type.name})",
       );
     } catch (e) {
       debugPrint("Upcoming classes error: $e");
-      CustomDialogs.quickError(message: "Failed to load upcoming batches: $e");
+      CustomDialogs.quickError(message: "Failed to load upcoming classes: $e");
     } finally {
       isLoading(false);
     }

@@ -11,7 +11,7 @@ class CertificateService {
     return response;
   }
 
-  static Future<Response> emailCertificate(var id) async{
+  static Future<Response> emailCertificate(dynamic id) async{
      var token = StorageController().getToken();
     DioConnection.dio.options.headers['Authorization'] = "Bearer $token";
     var response = await DioConnection.dio.get("sendcertificate/$id");

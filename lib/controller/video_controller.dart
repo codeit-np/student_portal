@@ -2,9 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class VideoController extends GetxController {
+  static const _watchedKey = 'watchedVideos';
+  static const _progressKey = 'videoProgress';
+  final _box = GetStorage();
+
   YoutubePlayerController? _playerController;
   YoutubePlayerController? get playerController => _playerController;
 
@@ -18,8 +23,79 @@ class VideoController extends GetxController {
   var isReady = false.obs;
   var isRetrying = false.obs;
   var playerVersion = 0.obs;
+  var watchedVideoIds = <String>{}.obs;
+  var videoProgress = <String, double>{}.obs;
 
   Duration _lastPosition = Duration.zero;
+  DateTime _lastProgressSave = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  void onInit() {
+    super.onInit();
+    final savedWatched = _box.read(_watchedKey);
+    if (savedWatched is List) {
+      watchedVideoIds.addAll(savedWatched.map((e) => e.toString()));
+    }
+    final savedProgress = _box.read(_progressKey);
+    if (savedProgress is Map) {
+      savedProgress.forEach((key, val) {
+        final d = double.tryParse(val.toString());
+        if (d != null) {
+          videoProgress[key.toString()] = d.clamp(0.0, 1.0);
+        }
+      });
+    }
+  }
+
+  bool isWatched(String rawId) {
+    final id = normalizeVideoId(rawId);
+    if (id.isEmpty) return false;
+    return watchedVideoIds.contains(id);
+  }
+
+  double getProgress(String rawId) {
+    final id = normalizeVideoId(rawId);
+    if (id.isEmpty) return 0.0;
+    if (watchedVideoIds.contains(id)) return 1.0;
+    return videoProgress[id] ?? 0.0;
+  }
+
+  void markWatched(String rawId) {
+    final id = normalizeVideoId(rawId);
+    if (id.isEmpty) return;
+    if (!watchedVideoIds.contains(id)) {
+      watchedVideoIds.add(id);
+      watchedVideoIds.refresh();
+      _box.write(_watchedKey, watchedVideoIds.toList());
+    }
+    videoProgress[id] = 1.0;
+    _box.write(_progressKey, Map<String, double>.from(videoProgress));
+  }
+
+  void toggleWatched(String rawId) {
+    final id = normalizeVideoId(rawId);
+    if (id.isEmpty) return;
+    if (watchedVideoIds.contains(id)) {
+      watchedVideoIds.remove(id);
+      watchedVideoIds.refresh();
+      videoProgress[id] = 0.0;
+    } else {
+      watchedVideoIds.add(id);
+      watchedVideoIds.refresh();
+      videoProgress[id] = 1.0;
+    }
+    _box.write(_watchedKey, watchedVideoIds.toList());
+    _box.write(_progressKey, Map<String, double>.from(videoProgress));
+  }
+
+  int countWatched(List<dynamic> videos) {
+    var count = 0;
+    for (final v in videos) {
+      final id = v.videoId?.toString() ?? '';
+      if (isWatched(id)) count++;
+    }
+    return count;
+  }
 
   /// Extracts a clean 11-char YouTube video ID from either a raw ID or full URL.
   String normalizeVideoId(String rawId) {
@@ -87,11 +163,30 @@ class VideoController extends GetxController {
         hasError.value = false;
         errorMessage.value = "";
       }
+
+      if (value.playerState == PlayerState.ended &&
+          currentVideoId.value.isNotEmpty) {
+        markWatched(currentVideoId.value);
+      }
     });
 
     _videoStateSub = controller.videoStateStream.listen((state) {
       if (state.position > Duration.zero) {
         _lastPosition = state.position;
+        final totalMs = controller.metadata.duration.inMilliseconds;
+        final id = currentVideoId.value;
+        if (totalMs > 0 && id.isNotEmpty) {
+          final ratio = (state.position.inMilliseconds / totalMs).clamp(0.0, 1.0);
+          final prev = videoProgress[id] ?? 0.0;
+          if (ratio >= 0.8) {
+            markWatched(id);
+          } else if (ratio > prev &&
+              DateTime.now().difference(_lastProgressSave).inSeconds >= 3) {
+            videoProgress[id] = ratio;
+            _lastProgressSave = DateTime.now();
+            _box.write(_progressKey, Map<String, double>.from(videoProgress));
+          }
+        }
       }
     });
 

@@ -182,13 +182,73 @@ class _VideoViewState extends State<VideoView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const StatusPill(
-                      label: "Now Playing",
-                      color: AppColor.primaryOrange,
-                      icon: Icons.play_circle_fill,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const StatusPill(
+                            label: "Now Playing",
+                            color: AppColor.primaryOrange,
+                            icon: Icons.play_circle_fill,
+                          ),
+                          InkWell(
+                            onTap: () => controller.toggleWatched(activeId),
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: controller.isWatched(activeId)
+                                    ? AppColor.successBg
+                                    : AppColor.backgroundColor,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: controller.isWatched(activeId)
+                                      ? AppColor.successGreen.withValues(
+                                          alpha: 0.35,
+                                        )
+                                      : AppColor.borderColor,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    controller.isWatched(activeId)
+                                        ? Icons.check_circle_rounded
+                                        : Icons.check_circle_outline_rounded,
+                                    size: 13,
+                                    color: controller.isWatched(activeId)
+                                        ? AppColor.successGreen
+                                        : AppColor.subtitleColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    controller.isWatched(activeId)
+                                        ? "Watched"
+                                        : "Mark Watched",
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: controller.isWatched(activeId)
+                                          ? AppColor.successGreen
+                                          : AppColor.subtitleColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     InkWell(
                       onTap: () => _openInYoutube(activeId),
                       borderRadius: BorderRadius.circular(8),
@@ -290,6 +350,7 @@ class _VideoViewState extends State<VideoView> {
                 index: index + 1,
                 video: otherVideo,
                 isPlaying: isCurrentVideo,
+                isWatched: controller.isWatched(otherNormId),
                 onTap: () {
                   if (!isCurrentVideo) {
                     final rawId = otherVideo.videoId ?? "";
@@ -315,12 +376,14 @@ class _VideoListItem extends StatelessWidget {
   final int index;
   final dynamic video;
   final bool isPlaying;
+  final bool isWatched;
   final VoidCallback onTap;
 
   const _VideoListItem({
     required this.index,
     required this.video,
     required this.isPlaying,
+    this.isWatched = false,
     required this.onTap,
   });
 
@@ -409,6 +472,15 @@ class _VideoListItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              if (isWatched && !isPlaying)
+                const Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: AppColor.successGreen,
+                  ),
+                ),
               Icon(
                 isPlaying
                     ? Icons.pause_circle_filled_rounded

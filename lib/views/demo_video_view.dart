@@ -294,7 +294,7 @@ class _DemoVideoViewState extends State<DemoVideoView> {
                                 ),
                                 SizedBox(width: 8),
                                 Text(
-                                  "Back to Upcoming Batches",
+                                  "Back to Upcoming Classes",
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 14.5,

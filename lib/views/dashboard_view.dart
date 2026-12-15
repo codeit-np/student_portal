@@ -149,8 +149,11 @@ class DashboardView extends StatelessWidget {
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 880),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Vibrant Gradient Hero Banner
                       _buildHeroBanner(firstName),
@@ -351,6 +354,8 @@ class DashboardView extends StatelessWidget {
                           },
                         ),
                     ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -453,25 +458,23 @@ class DashboardView extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                if (!GetPlatform.isIOS) ...[
-                  const SizedBox(height: 18),
-                  ElevatedButton.icon(
-                    onPressed: () => Get.toNamed(AppRoutes.upcoming),
-                    icon: const Icon(Icons.explore_rounded, size: 18),
-                    label: const Text("Explore Upcoming Batches"),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColor.primaryOrangeDark,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                const SizedBox(height: 18),
+                ElevatedButton.icon(
+                  onPressed: () => Get.toNamed(AppRoutes.upcoming),
+                  icon: const Icon(Icons.explore_rounded, size: 18),
+                  label: const Text("Explore Upcoming Classes"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColor.primaryOrangeDark,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -492,14 +495,13 @@ class DashboardView extends StatelessWidget {
           Get.toNamed(AppRoutes.mycourse);
         },
       ),
-      if (!GetPlatform.isIOS)
-        (
-          icon: Icons.event_available_rounded,
-          label: 'Upcoming',
-          color: AppColor.darkNavy,
-          bg: const Color(0xFFF1F5F9),
-          onTap: () => Get.toNamed(AppRoutes.upcoming),
-        ),
+      (
+        icon: Icons.event_available_rounded,
+        label: 'Upcoming',
+        color: AppColor.darkNavy,
+        bg: const Color(0xFFF1F5F9),
+        onTap: () => Get.toNamed(AppRoutes.upcoming),
+      ),
       (
         icon: Icons.workspace_premium_rounded,
         label: 'Certificates',
@@ -918,15 +920,14 @@ class DashboardView extends StatelessWidget {
                 Get.toNamed(AppRoutes.mycourse);
               },
             ),
-            if (!GetPlatform.isIOS)
-              _buildDrawerItem(
-                icon: Icons.explore_rounded,
-                title: 'Upcoming Batches',
-                onTap: () {
-                  Get.back();
-                  Get.toNamed(AppRoutes.upcoming);
-                },
-              ),
+            _buildDrawerItem(
+              icon: Icons.explore_rounded,
+              title: 'Upcoming Classes',
+              onTap: () {
+                Get.back();
+                Get.toNamed(AppRoutes.upcoming);
+              },
+            ),
             _buildDrawerItem(
               icon: Icons.workspace_premium_rounded,
               title: 'Certificates',

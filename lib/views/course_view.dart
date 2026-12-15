@@ -82,6 +82,10 @@ class _CourseViewState extends State<CourseView> {
 
         final courseDetails = controller.course.value.courseDetails;
         final allVideos = courseDetails?.videos ?? [];
+        final watchedCount = videoController.countWatched(allVideos);
+        final courseProgress =
+            allVideos.isEmpty ? 0.0 : watchedCount / allVideos.length;
+        final progressPercent = (courseProgress * 100).round();
         final allNotes = controller.courseNotes;
         final enrollmentId = courseDetails?.enrollmentId;
         final q = _searchQuery.trim().toLowerCase();
@@ -218,8 +222,11 @@ class _CourseViewState extends State<CourseView> {
 
               // Course Metadata & Quick Start CTA
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 820),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -265,6 +272,42 @@ class _CourseViewState extends State<CourseView> {
                               ],
                             ),
                             if (allVideos.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    "Your Progress",
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.darkNavy,
+                                    ),
+                                  ),
+                                  Text(
+                                    "$watchedCount / ${allVideos.length} Watched ($progressPercent%)",
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.primaryOrange,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: LinearProgressIndicator(
+                                  value: courseProgress,
+                                  minHeight: 8,
+                                  backgroundColor: AppColor.primaryOrangeLight,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                    AppColor.primaryOrange,
+                                  ),
+                                ),
+                              ),
                               const SizedBox(height: 14),
                               SizedBox(
                                 width: double.infinity,
@@ -346,6 +389,8 @@ class _CourseViewState extends State<CourseView> {
                   ),
                 ),
               ),
+            ),
+          ),
 
               // Active Tab Content
               if (_selectedTab == 0) ...[
@@ -376,10 +421,18 @@ class _CourseViewState extends State<CourseView> {
                         (context, index) {
                           final video = filteredVideos[index];
                           final originalIndex = allVideos.indexOf(video) + 1;
-                          return _ModernLessonCard(
-                            index: originalIndex,
-                            video: video,
-                            onTap: () => _playVideo(video),
+                          final rawId = video.videoId?.toString() ?? '';
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 820),
+                              child: _ModernLessonCard(
+                                index: originalIndex,
+                                video: video,
+                                isWatched: videoController.isWatched(rawId),
+                                progress: videoController.getProgress(rawId),
+                                onTap: () => _playVideo(video),
+                              ),
+                            ),
                           );
                         },
                         childCount: filteredVideos.length,
@@ -422,14 +475,19 @@ class _CourseViewState extends State<CourseView> {
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final note = filteredNotes[index];
-                          return _ModernNoteCard(
-                            note: note,
-                            onOpenFile: note.resolvedFileUrl != null
-                                ? () => _openNoteUrl(note.resolvedFileUrl)
-                                : null,
-                            onOpenLink: note.resolvedLinkUrl != null
-                                ? () => _openNoteUrl(note.resolvedLinkUrl)
-                                : null,
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 820),
+                              child: _ModernNoteCard(
+                                note: note,
+                                onOpenFile: note.resolvedFileUrl != null
+                                    ? () => _openNoteUrl(note.resolvedFileUrl)
+                                    : null,
+                                onOpenLink: note.resolvedLinkUrl != null
+                                    ? () => _openNoteUrl(note.resolvedLinkUrl)
+                                    : null,
+                              ),
+                            ),
                           );
                         },
                         childCount: filteredNotes.length,
@@ -594,11 +652,15 @@ class _CourseViewState extends State<CourseView> {
 class _ModernLessonCard extends StatelessWidget {
   final int index;
   final dynamic video;
+  final bool isWatched;
+  final double progress;
   final VoidCallback onTap;
 
   const _ModernLessonCard({
     required this.index,
     required this.video,
+    this.isWatched = false,
+    this.progress = 0.0,
     required this.onTap,
   });
 
@@ -682,8 +744,39 @@ class _ModernLessonCard extends StatelessWidget {
                             color: AppColor.subtitleColor,
                           ),
                         ),
+                        if (isWatched) ...[
+                          const SizedBox(width: 10),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 13,
+                            color: AppColor.successGreen,
+                          ),
+                          const SizedBox(width: 3),
+                          const Text(
+                            "Watched",
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.successGreen,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
+                    if (!isWatched && progress > 0.02) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 4,
+                          backgroundColor: const Color(0xFFF1F5F9),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColor.primaryOrange,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

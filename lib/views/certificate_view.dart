@@ -114,8 +114,11 @@ class CertificateView extends GetView<CertificateController> {
             slivers: [
               // Achievement Summary Header
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 820),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Container(
                     clipBehavior: Clip.hardEdge,
                     decoration: BoxDecoration(
@@ -158,31 +161,19 @@ class CertificateView extends GetView<CertificateController> {
                           child: Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(14),
+                                width: 52,
+                                height: 52,
                                 decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppColor.primaryOrange,
-                                      AppColor.primaryOrangeDark,
-                                    ],
-                                  ),
+                                  color: Colors.white.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColor.primaryOrange.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                  ),
                                 ),
                                 child: const Icon(
                                   Icons.workspace_premium_rounded,
-                                  color: Colors.white,
-                                  size: 28,
+                                  color: AppColor.primaryOrange,
+                                  size: 26,
                                 ),
                               ),
                               const SizedBox(width: 16),
@@ -190,6 +181,27 @@ class CertificateView extends GetView<CertificateController> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColor.primaryOrange
+                                            .withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        "VERIFIED CREDENTIALS",
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                          color: Color(0xFFFCA5A5),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
                                     Text(
                                       "${certificates.length} ${certificates.length == 1 ? 'Certificate' : 'Certificates'} Earned",
                                       style: const TextStyle(
@@ -200,7 +212,7 @@ class CertificateView extends GetView<CertificateController> {
                                     ),
                                     const SizedBox(height: 4),
                                     const Text(
-                                      "Verified credentials for your completed Code IT courses.",
+                                      "Official credentials for your completed Code IT courses.",
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         color: Colors.white70,
@@ -218,6 +230,8 @@ class CertificateView extends GetView<CertificateController> {
                   ),
                 ),
               ),
+            ),
+          ),
 
               // Certificates List
               SliverPadding(
@@ -226,36 +240,41 @@ class CertificateView extends GetView<CertificateController> {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final cert = certificates[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: _ModernCertificateCard(
-                          certificate: cert,
-                          onEmailPressed: () {
-                            CustomDialogs.confirmation(
-                              title: "Send Certificate",
-                              message:
-                                  "Do you want us to send this certificate to your registered email?",
-                              confirmText: "Send",
-                              cancelText: "Cancel",
-                              onConfirm: () async {
-                                Loader.show(context);
-                                try {
-                                  await controller.getCertificate(
-                                    cert.certicateId,
-                                  );
-                                } finally {
-                                  Loader.hide();
-                                }
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 18),
+                            child: _ModernCertificateCard(
+                              certificate: cert,
+                              onEmailPressed: () {
+                                CustomDialogs.confirmation(
+                                  title: "Send Certificate",
+                                  message:
+                                      "Do you want us to send this certificate to your registered email?",
+                                  confirmText: "Send",
+                                  cancelText: "Cancel",
+                                  onConfirm: () async {
+                                    Loader.show(context);
+                                    try {
+                                      await controller.getCertificate(
+                                        cert.certicateId,
+                                      );
+                                    } finally {
+                                      Loader.hide();
+                                    }
+                                  },
+                                );
                               },
-                            );
-                          },
-                          onDownloadPressed:
-                              (cert.downloadCertificate != null &&
-                                  cert.downloadCertificate!.trim().isNotEmpty)
-                              ? () => _openDownloadUrl(
-                                  cert.downloadCertificate!.trim(),
-                                )
-                              : null,
+                              onDownloadPressed:
+                                  (cert.downloadCertificate != null &&
+                                      cert.downloadCertificate!.trim().isNotEmpty)
+                                  ? () => _openDownloadUrl(
+                                      cert.downloadCertificate!.trim(),
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -273,10 +292,18 @@ class CertificateView extends GetView<CertificateController> {
   Future<void> _openDownloadUrl(String url) async {
     try {
       final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        CustomDialogs.quickError(message: "Could not open certificate link.");
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        final fallback = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+        );
+        if (!fallback) {
+          CustomDialogs.quickError(message: "Could not open certificate link.");
+        }
       }
     } catch (_) {
       CustomDialogs.quickError(message: "Invalid certificate link.");
@@ -297,169 +324,205 @@ class _ModernCertificateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final certId = certificate.certicateId?.toString() ?? '-';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColor.borderColor),
         boxShadow: [
           BoxShadow(
-            color: AppColor.darkNavy.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: AppColor.darkNavy.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      clipBehavior: Clip.hardEdge,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Accent Bar
-          Container(
-            height: 6,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColor.primaryOrange,
-                  Color(0xFFF59E0B),
-                  AppColor.primaryOrangeDark,
-                ],
-              ),
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Meta Row: Certificate ID + Verified Pill
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Header Row
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColor.primaryOrangeLight,
-                            Color(0xFFFADBD4),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.workspace_premium_rounded,
-                        size: 28,
-                        color: AppColor.primaryOrange,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "CERTIFICATE OF COMPLETION",
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColor.primaryOrange,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            certificate.courseName ?? "Course Name",
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: AppColor.darkNavy,
-                              height: 1.25,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const StatusPill(
-                      label: "Verified",
-                      color: AppColor.successGreen,
-                      icon: Icons.verified_rounded,
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 18),
-
-                // Recipient & Date Metadata Grid
                 Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColor.backgroundColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColor.borderColor),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _metaItem(
-                          icon: Icons.person_outline_rounded,
-                          label: "Issued To",
-                          value: certificate.issuedTo ?? "N/A",
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 36,
-                        color: AppColor.borderColor,
-                        margin: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      Expanded(
-                        child: _metaItem(
-                          icon: Icons.calendar_today_rounded,
-                          label: "Completed On",
-                          value: certificate.courseCompletionDate ?? "N/A",
-                        ),
-                      ),
-                    ],
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'CION-$certId',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.textColor,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
-
-                const SizedBox(height: 18),
-
-                // Modern Action Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: _GradientActionButton(
-                        icon: Icons.forward_to_inbox_rounded,
-                        label: "Send to Email",
-                        onTap: onEmailPressed,
-                      ),
-                    ),
-                    if (onDownloadPressed != null) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: _DarkSecondaryButton(
-                          icon: Icons.open_in_new_rounded,
-                          label: "View",
-                          onTap: onDownloadPressed!,
-                        ),
-                      ),
-                    ],
-                  ],
+                const StatusPill(
+                  label: "Verified",
+                  color: AppColor.successGreen,
+                  icon: Icons.verified_rounded,
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+
+            // Seal + Course Title
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: AppColor.backgroundColor,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: AppColor.borderColor),
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_rounded,
+                    size: 23,
+                    color: AppColor.primaryOrange,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        certificate.courseName ?? "Course Name",
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.darkNavy,
+                          height: 1.25,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        "Certificate of Completion",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Recipient & Date Metadata Grid
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColor.backgroundColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColor.borderColor),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _metaItem(
+                      icon: Icons.person_outline_rounded,
+                      label: "Issued To",
+                      value: certificate.issuedTo ?? "N/A",
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 32,
+                    color: AppColor.borderColor,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  Expanded(
+                    child: _metaItem(
+                      icon: Icons.calendar_today_rounded,
+                      label: "Completed On",
+                      value: certificate.courseCompletionDate ?? "N/A",
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Balanced Action Buttons
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: SizedBox(
+                    height: 42,
+                    child: ElevatedButton.icon(
+                      onPressed: onEmailPressed,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.darkNavy,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      icon: const Icon(Icons.forward_to_inbox_rounded, size: 17),
+                      label: const Text(
+                        "Send to Email",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (onDownloadPressed != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 42,
+                      child: OutlinedButton.icon(
+                        onPressed: onDownloadPressed,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColor.darkNavy,
+                          backgroundColor: AppColor.backgroundColor,
+                          side: const BorderSide(color: AppColor.borderColor),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text(
+                          "View",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -474,7 +537,7 @@ class _ModernCertificateCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 13, color: AppColor.primaryOrange),
+            Icon(icon, size: 13, color: AppColor.subtitleColor),
             const SizedBox(width: 5),
             Text(
               label,
@@ -486,11 +549,11 @@ class _ModernCertificateCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColor.darkNavy,
           ),
@@ -547,61 +610,6 @@ class _GradientActionButton extends StatelessWidget {
               children: [
                 Icon(icon, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DarkSecondaryButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _DarkSecondaryButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColor.darkNavy,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.darkNavy.withValues(alpha: 0.18),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white, size: 17),
-                const SizedBox(width: 6),
                 Text(
                   label,
                   style: const TextStyle(

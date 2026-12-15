@@ -1,6 +1,7 @@
 import 'package:codeit/controller/auth_controller.dart';
 import 'package:codeit/controller/receipt_controller.dart';
 import 'package:codeit/utils/app_color.dart';
+import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/helper.dart';
 import 'package:codeit/utils/receipt_pdf.dart';
 import 'package:codeit/widgets/app_widgets.dart';
@@ -9,79 +10,24 @@ import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:get/get.dart';
 import 'package:printing/printing.dart';
 
-class ReceiptView extends GetView<ReceiptController> {
+class ReceiptView extends StatefulWidget {
   const ReceiptView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final authController = Get.find<AuthController>();
-
-    return Scaffold(
-      backgroundColor: AppColor.backgroundColor,
-      appBar: AppBar(
-        title: const Text("Payment Receipts"),
-        actions: [
-          IconButton(
-            onPressed: () => controller.getReceipts(),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Obx(() {
-        if (controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColor.primaryOrange),
-          );
-        }
-
-        if (controller.receipts.value.data.isEmpty) {
-          return const AppEmptyState(
-            icon: Icons.receipt_long_outlined,
-            title: "No receipts yet",
-            subtitle: "Your payment receipts will appear here once enrolled.",
-          );
-        }
-
-        final user = authController.profile.value.user;
-        final studentName = user?.name ?? "Student";
-        final studentPhone = user?.phone ?? "N/A";
-
-        return RefreshIndicator(
-          onRefresh: () async => controller.getReceipts(),
-          color: AppColor.primaryOrange,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(14),
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: controller.receipts.value.data.length,
-            itemBuilder: (context, index) {
-              final receipt = controller.receipts.value.data[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: _ReceiptDocumentCard(
-                  receipt: receipt,
-                  studentName: studentName,
-                  studentPhone: studentPhone,
-                ),
-              );
-            },
-          ),
-        );
-      }),
-    );
-  }
+  State<ReceiptView> createState() => _ReceiptViewState();
 }
 
-class _ReceiptDocumentCard extends StatelessWidget {
-  final dynamic receipt;
-  final String studentName;
-  final String studentPhone;
+class _ReceiptViewState extends State<ReceiptView> {
+  final ReceiptController controller = Get.find<ReceiptController>();
+  final AuthController authController = Get.find<AuthController>();
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
-  const _ReceiptDocumentCard({
-    required this.receipt,
-    required this.studentName,
-    required this.studentPhone,
-  });
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   double _parseAmount(dynamic raw) {
     if (raw == null) return 0;
@@ -93,6 +39,11 @@ class _ReceiptDocumentCard extends StatelessWidget {
     final str = value.toString();
     final reg = RegExp(r'\B(?=(\d{3})+(?!\d))');
     return str.replaceAllMapped(reg, (m) => ',');
+  }
+
+  String _formatReceiptNo(dynamic id) {
+    if (id == null) return '-';
+    return 'CIT-${id.toString().padLeft(6, '0')}';
   }
 
   String _numberToWords(int number) {
@@ -162,15 +113,694 @@ class _ReceiptDocumentCard extends StatelessWidget {
     return parts.join(' ');
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _downloadPdf({
+    required BuildContext buttonContext,
+    required dynamic receipt,
+    required String studentName,
+    required String studentPhone,
+  }) async {
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final bounds = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
     final amount = _parseAmount(receipt.amount).round();
     final formattedAmount = _formatNumber(amount);
     final amountInWords = _numberToWords(amount);
-    final receiptNo = receipt.receiptId != null
-        ? 'CIT-${receipt.receiptId.toString().padLeft(6, '0')}'
-        : '-';
+    final receiptNo = _formatReceiptNo(receipt.receiptId);
 
+    Loader.show(context);
+    try {
+      final bytes = await ReceiptPdf.generate(
+        receipt: receipt,
+        receiptNo: receiptNo,
+        studentName: studentName,
+        studentPhone: studentPhone,
+        formattedAmount: formattedAmount,
+        amountInWords: amountInWords,
+      );
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'receipt_${receipt.receiptId ?? 'codeit'}.pdf',
+        bounds: bounds,
+      );
+    } catch (e, st) {
+      debugPrint('PDF export error: $e\n$st');
+      CustomDialogs.quickError(message: 'Failed to export receipt PDF: $e');
+    } finally {
+      Loader.hide();
+    }
+  }
+
+  void _showReceiptPreview({
+    required dynamic receipt,
+    required String studentName,
+    required String studentPhone,
+  }) {
+    final amount = _parseAmount(receipt.amount).round();
+    final formattedAmount = _formatNumber(amount);
+    final amountInWords = _numberToWords(amount);
+    final receiptNo = _formatReceiptNo(receipt.receiptId);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.88,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          builder: (_, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: AppColor.backgroundColor,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColor.borderColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Receipt #$receiptNo',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColor.darkNavy,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetCtx),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppColor.borderColor),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(14),
+                      child: _ReceiptDocumentCard(
+                        receipt: receipt,
+                        receiptNo: receiptNo,
+                        studentName: studentName,
+                        studentPhone: studentPhone,
+                        formattedAmount: formattedAmount,
+                        amountInWords: amountInWords,
+                        onDownload: (btnCtx) => _downloadPdf(
+                          buttonContext: btnCtx,
+                          receipt: receipt,
+                          studentName: studentName,
+                          studentPhone: studentPhone,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColor.backgroundColor,
+      appBar: AppBar(
+        title: const Text("Payment Receipts"),
+        actions: [
+          IconButton(
+            onPressed: () => controller.getReceipts(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppColor.borderColor, height: 1),
+        ),
+      ),
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColor.primaryOrange),
+          );
+        }
+
+        final allReceipts = controller.receipts.value.data;
+        if (allReceipts.isEmpty) {
+          return AppEmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: "No Receipts Available Yet",
+            subtitle:
+                "Once your course enrollment is approved, your official payment receipts will appear here.",
+            actionLabel: "Browse Upcoming Classes",
+            onAction: () => Get.toNamed(AppRoutes.upcoming),
+          );
+        }
+
+        final user = authController.profile.value.user;
+        final studentName = user?.name ?? "Student";
+        final studentPhone = user?.phone ?? "N/A";
+        final totalPaid = allReceipts.fold<int>(
+          0,
+          (sum, r) => sum + _parseAmount(r.amount).round(),
+        );
+
+        final q = _searchQuery.trim().toLowerCase();
+        final filtered = q.isEmpty
+            ? allReceipts
+            : allReceipts.where((r) {
+                final course = (r.courseName ?? '').toLowerCase();
+                final ref = _formatReceiptNo(r.receiptId).toLowerCase();
+                final rawId = (r.receiptId?.toString() ?? '').toLowerCase();
+                return course.contains(q) ||
+                    ref.contains(q) ||
+                    rawId.contains(q);
+              }).toList();
+
+        return RefreshIndicator(
+          onRefresh: () async => controller.getReceipts(),
+          color: AppColor.primaryOrange,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              // Header Banner Card
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(18),
+                radius: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryOrangeLight,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColor.primaryOrange.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.receipt_rounded,
+                            size: 13,
+                            color: AppColor.primaryOrange,
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            'Billing & Receipts',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.primaryOrange,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Payment Receipts',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.darkNavy,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'View and download official payment receipts for your enrolled courses.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColor.subtitleColor,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColor.backgroundColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColor.borderColor),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'TOTAL PAID (${allReceipts.length})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                              color: AppColor.subtitleColor,
+                            ),
+                          ),
+                          Text(
+                            'Rs. ${_formatNumber(totalPaid)}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColor.darkNavy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Search Toolbar
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(12),
+                radius: 16,
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                      decoration: InputDecoration(
+                        hintText: 'Search by course name or receipt #...',
+                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear_rounded, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Showing ${filtered.length} of ${allReceipts.length} receipts',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColor.subtitleColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (_searchQuery.trim().isNotEmpty)
+                          GestureDetector(
+                            onTap: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            child: const Text(
+                              'Reset',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.primaryOrange,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Receipts List or Empty Filter State
+              if (filtered.isEmpty)
+                AppSurfaceCard(
+                  padding: const EdgeInsets.all(28),
+                  radius: 20,
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF1F5F9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.search_off_rounded,
+                          size: 26,
+                          color: AppColor.subtitleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'No matching receipts found',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.darkNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Try searching with a different course name or receipt number.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColor.subtitleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        child: const Text('Clear Search'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...filtered.map((receipt) {
+                  final amount = _parseAmount(receipt.amount).round();
+                  final formattedAmount = _formatNumber(amount);
+                  final receiptNo = _formatReceiptNo(receipt.receiptId);
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _CompactReceiptCard(
+                      courseName: receipt.courseName ?? 'Course',
+                      receiptNo: receiptNo,
+                      enrolledDate: receipt.enrolledDate ?? 'N/A',
+                      formattedAmount: formattedAmount,
+                      onPreview: () => _showReceiptPreview(
+                        receipt: receipt,
+                        studentName: studentName,
+                        studentPhone: studentPhone,
+                      ),
+                      onDownload: (btnCtx) => _downloadPdf(
+                        buttonContext: btnCtx,
+                        receipt: receipt,
+                        studentName: studentName,
+                        studentPhone: studentPhone,
+                      ),
+                    ),
+                  );
+                }),
+            ],
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _CompactReceiptCard extends StatelessWidget {
+  final String courseName;
+  final String receiptNo;
+  final String enrolledDate;
+  final String formattedAmount;
+  final VoidCallback onPreview;
+  final void Function(BuildContext btnCtx) onDownload;
+
+  const _CompactReceiptCard({
+    required this.courseName,
+    required this.receiptNo,
+    required this.enrolledDate,
+    required this.formattedAmount,
+    required this.onPreview,
+    required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColor.borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.darkNavy.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onPreview,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryOrangeLight,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColor.primaryOrange.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      color: AppColor.primaryOrange,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          courseName,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColor.darkNavy,
+                            height: 1.25,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '#$receiptNo',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColor.textColor,
+                                ),
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 12,
+                                  color: AppColor.primaryOrange,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  enrolledDate,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColor.subtitleColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Text(
+                              '· Online Payment',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColor.subtitleColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: AppColor.borderColor),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rs. $formattedAmount',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.darkNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 13,
+                            color: AppColor.successGreen,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Paid',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.successGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OutlinedButton(
+                        onPressed: onPreview,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColor.darkNavy,
+                          side: const BorderSide(color: AppColor.borderColor),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'View',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Builder(
+                        builder: (btnCtx) => ElevatedButton.icon(
+                          onPressed: () => onDownload(btnCtx),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColor.primaryOrangeLight,
+                            foregroundColor: AppColor.primaryOrange,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.download_rounded, size: 16),
+                          label: const Text(
+                            'Receipt',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptDocumentCard extends StatelessWidget {
+  final dynamic receipt;
+  final String receiptNo;
+  final String studentName;
+  final String studentPhone;
+  final String formattedAmount;
+  final String amountInWords;
+  final void Function(BuildContext btnCtx) onDownload;
+
+  const _ReceiptDocumentCard({
+    required this.receipt,
+    required this.receiptNo,
+    required this.studentName,
+    required this.studentPhone,
+    required this.formattedAmount,
+    required this.amountInWords,
+    required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -188,16 +818,15 @@ class _ReceiptDocumentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Header: Seller Info (left) + RECEIPT & Meta (right)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
+              const Expanded(
                 flex: 11,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'CODEIT APPSWARE',
                       style: TextStyle(
                         fontSize: 15,
@@ -206,8 +835,8 @@ class _ReceiptDocumentCard extends StatelessWidget {
                         letterSpacing: 0.3,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    const Text(
+                    SizedBox(height: 5),
+                    Text(
                       'Prithvi Path, Dharan\nPhone: 025-575163\nEmail: info@codeit.com.np',
                       style: TextStyle(
                         fontSize: 10.5,
@@ -215,8 +844,8 @@ class _ReceiptDocumentCard extends StatelessWidget {
                         height: 1.45,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
+                    SizedBox(height: 6),
+                    Text(
                       'PAN No: 616162501',
                       style: TextStyle(
                         fontSize: 10.5,
@@ -256,8 +885,6 @@ class _ReceiptDocumentCard extends StatelessWidget {
           const SizedBox(height: 14),
           const Divider(height: 2, thickness: 1.6, color: Color(0xFF1E293B)),
           const SizedBox(height: 14),
-
-          // Received From
           const Text(
             'Received From',
             style: TextStyle(
@@ -273,8 +900,6 @@ class _ReceiptDocumentCard extends StatelessWidget {
           const SizedBox(height: 3),
           _labelValueLine('Address:', '—'),
           const SizedBox(height: 16),
-
-          // Items Table
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
@@ -387,8 +1012,6 @@ class _ReceiptDocumentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-
-          // Amount in words + Totals Breakdown
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -441,8 +1064,6 @@ class _ReceiptDocumentCard extends StatelessWidget {
           const SizedBox(height: 16),
           const Divider(height: 1, thickness: 1, color: AppColor.borderColor),
           const SizedBox(height: 10),
-
-          // Bottom Legal Footer
           RichText(
             textAlign: TextAlign.center,
             text: const TextSpan(
@@ -468,71 +1089,24 @@ class _ReceiptDocumentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            height: 46,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFE86346),
-                  AppColor.primaryOrange,
-                  AppColor.primaryOrangeDark,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.primaryOrange.withValues(alpha: 0.25),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+          Builder(
+            builder: (btnCtx) => SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.primaryOrange,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ],
-            ),
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () async {
-                final box = context.findRenderObject() as RenderBox?;
-                final bounds = box != null
-                    ? box.localToGlobal(Offset.zero) & box.size
-                    : null;
-                Loader.show(context);
-                try {
-                  final bytes = await ReceiptPdf.generate(
-                    receipt: receipt,
-                    receiptNo: receiptNo,
-                    studentName: studentName,
-                    studentPhone: studentPhone,
-                    formattedAmount: formattedAmount,
-                    amountInWords: amountInWords,
-                  );
-                  await Printing.sharePdf(
-                    bytes: bytes,
-                    filename: 'receipt_${receipt.receiptId ?? 'codeit'}.pdf',
-                    bounds: bounds,
-                  );
-                } catch (e, st) {
-                  debugPrint('PDF export error: $e\n$st');
-                  CustomDialogs.quickError(
-                    message: 'Failed to export receipt PDF: $e',
-                  );
-                } finally {
-                  Loader.hide();
-                }
-              },
-              icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-              label: const Text(
-                'Download Receipt (PDF)',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                onPressed: () => onDownload(btnCtx),
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                label: const Text(
+                  'Download Receipt (PDF)',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

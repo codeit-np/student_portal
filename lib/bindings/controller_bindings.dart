@@ -20,7 +20,7 @@ class ControllerBindings extends Bindings {
       permanent: true,
     );
 
-    Get.put<BiometricController>(BiometricController());
+    Get.put<BiometricController>(BiometricController(), permanent: true);
     
   }
 }
