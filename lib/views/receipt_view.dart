@@ -164,443 +164,310 @@ class _ReceiptDocumentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtotal = _parseAmount(receipt.amount).round();
-    final vat = (subtotal * 0.13).round();
-    final total = subtotal + vat;
-
-    final formattedSubtotal = _formatNumber(subtotal);
-    final formattedVat = _formatNumber(vat);
-    final formattedTotal = _formatNumber(total);
-    final amountInWords = _numberToWords(total);
-
-    const borderSide = BorderSide(color: Color(0xFF1E293B), width: 1);
-    const thinDivider = Divider(height: 1, thickness: 1, color: Color(0xFF1E293B));
+    final amount = _parseAmount(receipt.amount).round();
+    final formattedAmount = _formatNumber(amount);
+    final amountInWords = _numberToWords(amount);
+    final receiptNo = receipt.receiptId != null
+        ? 'CIT-${receipt.receiptId.toString().padLeft(6, '0')}'
+        : '-';
 
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColor.borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.darkNavy.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Top Header: Seller Info (left) + RECEIPT & Meta (right)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 11,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'CODEIT APPSWARE',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.darkNavy,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Prithvi Path, Dharan\nPhone: 025-575163\nEmail: info@codeit.com.np',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColor.subtitleColor,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'PAN No: 616162501',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.darkNavy,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text(
+                      'RECEIPT',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.darkNavy,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _rightMetaRow('Receipt No:', receiptNo),
+                    const SizedBox(height: 3),
+                    _rightMetaRow('Date:', '${receipt.enrolledDate ?? 'N/A'}'),
+                    const SizedBox(height: 3),
+                    _rightMetaRow('Pay Mode:', 'Online Payment'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 2, thickness: 1.6, color: Color(0xFF1E293B)),
+          const SizedBox(height: 14),
+
+          // Received From
           const Text(
-            'CODEIT APPSWARE',
+            'Received From',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: Colors.black,
-              letterSpacing: 0.4,
+              color: AppColor.darkNavy,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
+          _labelValueLine('Name:', studentName),
+          const SizedBox(height: 3),
+          _labelValueLine('Phone:', studentPhone),
+          const SizedBox(height: 3),
+          _labelValueLine('Address:', '—'),
+          const SizedBox(height: 16),
+
+          // Items Table
           Container(
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFF1E293B), width: 1.4),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColor.borderColor),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // RECEIPT Header
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'RECEIPT',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-                thinDivider,
-
-                // Top Notice
-                Padding(
+                Container(
+                  color: const Color(0xFFF8FAFC),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 8,
+                    vertical: 9,
                   ),
-                  child: RichText(
-                    textAlign: TextAlign.center,
-                    text: const TextSpan(
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.black87,
-                        height: 1.4,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: 'This is a Receipt, not a VAT Bill. ',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(
-                          text:
-                              'If you require an original VAT invoice, please contact CodeIT Administration or visit the CodeIT main office.\n',
-                        ),
-                        TextSpan(
-                          text: 'Call: +977-25-575163',
+                  child: const Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          'S.N.',
                           style: TextStyle(
-                            color: Color(0xFF1D4ED8),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                thinDivider,
-
-                // Seller Info & Receipt Metadata
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 11,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'CodeIT Appsware',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              const Text(
-                                'Prithvi Path, Dharan\nPhone: 025-575163\nEmail: info@codeit.com.np',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.black87,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 2,
-                                runSpacing: 4,
-                                children: [
-                                  const Text(
-                                    'VAT No: ',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                  for (final digit in [
-                                    '6',
-                                    '1',
-                                    '6',
-                                    '1',
-                                    '6',
-                                    '2',
-                                    '5',
-                                    '0',
-                                    '1',
-                                  ])
-                                    Container(
-                                      width: 14,
-                                      height: 16,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                          color: const Color(0xFF1E293B),
-                                          width: 0.9,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        digit,
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.darkNavy,
                           ),
                         ),
                       ),
-                      Container(width: 1, color: const Color(0xFF1E293B)),
                       Expanded(
-                        flex: 9,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _metaRow(
-                                'Receipt No:',
-                                '${receipt.receiptId ?? '-'}',
-                              ),
-                              const SizedBox(height: 4),
-                              _metaRow(
-                                'Date:',
-                                '${receipt.enrolledDate ?? 'N/A'}',
-                              ),
-                              const SizedBox(height: 4),
-                              _metaRow('Pay Mode:', 'Online Payment'),
-                            ],
+                        child: Text(
+                          'Particulars',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.darkNavy,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                thinDivider,
-
-                // Buyer Information
-                Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Buyer Information',
+                      Text(
+                        'Amount (Rs.)',
+                        textAlign: TextAlign.right,
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  color: Colors.black,
-                                ),
-                                children: [
-                                  const TextSpan(
-                                    text: 'Name: ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  TextSpan(text: studentName),
-                                ],
-                              ),
-                            ),
-                          ),
-                          RichText(
-                            text: const TextSpan(
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: Colors.black,
-                              ),
-                              children: [
-                                TextSpan(
-                                  text: 'VAT/PAN No: ',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                TextSpan(text: 'N/A'),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      RichText(
-                        text: TextSpan(
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: Colors.black,
-                          ),
-                          children: [
-                            const TextSpan(
-                              text: 'Address: ',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            const TextSpan(text: '—   |   '),
-                            const TextSpan(
-                              text: 'Phone: ',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            TextSpan(text: studentPhone),
-                          ],
+                          color: AppColor.darkNavy,
                         ),
                       ),
                     ],
                   ),
                 ),
-                thinDivider,
-
-                // Items Table Header
-                Container(
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: borderSide),
-                  ),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _tableHeaderCell('S.N.', flex: 2, align: TextAlign.center),
-                        _verticalLine(),
-                        _tableHeaderCell('HS CODE', flex: 3, align: TextAlign.center),
-                        _verticalLine(),
-                        _tableHeaderCell('PARTICULARS', flex: 10),
-                        _verticalLine(),
-                        _tableHeaderCell('QTY', flex: 2, align: TextAlign.right),
-                        _verticalLine(),
-                        _tableHeaderCell('RATE', flex: 3, align: TextAlign.right),
-                        _verticalLine(),
-                        _tableHeaderCell('AMOUNT', flex: 3, align: TextAlign.right),
-                      ],
-                    ),
-                  ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColor.borderColor,
                 ),
-
-                // Items Table Row
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _tableBodyCell('1', flex: 2, align: TextAlign.center),
-                      _verticalLine(),
-                      _tableBodyCell('—', flex: 3, align: TextAlign.center),
-                      _verticalLine(),
-                      _tableBodyCell(
-                        '${receipt.courseName ?? 'Course'}\nMode: Online',
-                        flex: 10,
-                      ),
-                      _verticalLine(),
-                      _tableBodyCell('1', flex: 2, align: TextAlign.right),
-                      _verticalLine(),
-                      _tableBodyCell(
-                        formattedSubtotal,
-                        flex: 3,
-                        align: TextAlign.right,
-                      ),
-                      _verticalLine(),
-                      _tableBodyCell(
-                        formattedSubtotal,
-                        flex: 3,
-                        align: TextAlign.right,
-                      ),
-                    ],
-                  ),
-                ),
-                thinDivider,
-
-                // Amount in Words + Subtotal / VAT / Total
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 11,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Amount in words: NPR $amountInWords RUPEES ONLY',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontStyle: FontStyle.italic,
-                                  color: Colors.black87,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              const Text(
-                                'E.&O.E.',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontStyle: FontStyle.italic,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      _verticalLine(),
-                      Expanded(
-                        flex: 9,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            children: [
-                              _totalRow('Subtotal:', formattedSubtotal),
-                              const SizedBox(height: 5),
-                              _totalRow('VAT @ 13%:', formattedVat),
-                              const SizedBox(height: 6),
-                              const Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: Color(0xFF1E293B),
-                              ),
-                              const SizedBox(height: 6),
-                              _totalRow(
-                                'Total:',
-                                formattedTotal,
-                                bold: true,
-                                fontSize: 12,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                thinDivider,
-
-                // Bottom Legal Footer
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 8,
+                    vertical: 11,
                   ),
-                  child: RichText(
-                    textAlign: TextAlign.center,
-                    text: const TextSpan(
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: Colors.black87,
-                        height: 1.4,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(
+                        width: 32,
+                        child: Text(
+                          '1',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColor.textColor,
+                          ),
+                        ),
                       ),
-                      children: [
-                        TextSpan(
-                          text:
-                              'Thank you for choosing Code IT. This is a system-generated payment receipt and is ',
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${receipt.courseName ?? 'Course'}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.darkNavy,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Mode: Online',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: AppColor.subtitleColor,
+                              ),
+                            ),
+                          ],
                         ),
-                        TextSpan(
-                          text: 'not',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        formattedAmount,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.darkNavy,
                         ),
-                        TextSpan(
-                          text:
-                              ' a VAT invoice under Nepal\'s Value Added Tax Act, 2052. For an official VAT bill, please contact CodeIT Administration or visit the CodeIT main office (',
-                        ),
-                        TextSpan(
-                          text: '+977-25-575163',
-                          style: TextStyle(color: Color(0xFF1D4ED8)),
-                        ),
-                        TextSpan(text: ').'),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+
+          // Amount in words + Totals Breakdown
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 10,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Text(
+                    'Amount in words: NPR $amountInWords RUPEES ONLY',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontStyle: FontStyle.italic,
+                      color: AppColor.textColor,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 11,
+                child: Column(
+                  children: [
+                    _totalRow('Course Fee', 'Rs. $formattedAmount'),
+                    const SizedBox(height: 5),
+                    _totalRow('Discount', '- Rs. 0'),
+                    const SizedBox(height: 5),
+                    _totalRow('Sub Total (Taxable)', 'Rs. $formattedAmount'),
+                    const SizedBox(height: 5),
+                    _totalRow('VAT (13%)', 'Rs. 0'),
+                    const SizedBox(height: 7),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColor.borderColor,
+                    ),
+                    const SizedBox(height: 7),
+                    _totalRow('Total', 'Rs. $formattedAmount', bold: true),
+                    const SizedBox(height: 7),
+                    _totalRow(
+                      'Total Paid',
+                      'Rs. $formattedAmount',
+                      bold: true,
+                      fontSize: 12,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, thickness: 1, color: AppColor.borderColor),
+          const SizedBox(height: 10),
+
+          // Bottom Legal Footer
+          RichText(
+            textAlign: TextAlign.center,
+            text: const TextSpan(
+              style: TextStyle(
+                fontSize: 9.5,
+                color: AppColor.subtitleColor,
+                height: 1.45,
+              ),
+              children: [
+                TextSpan(
+                  text:
+                      'This is an automatically generated receipt. If you need an original bill, please contact our Administration at ',
+                ),
+                TextSpan(
+                  text: '+977-25-575163',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.darkNavy,
+                  ),
+                ),
+                TextSpan(text: ' (Sun–Fri, 10 AM – 5 PM).'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Container(
             width: double.infinity,
             height: 46,
@@ -640,11 +507,10 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 try {
                   final bytes = await ReceiptPdf.generate(
                     receipt: receipt,
+                    receiptNo: receiptNo,
                     studentName: studentName,
                     studentPhone: studentPhone,
-                    formattedSubtotal: formattedSubtotal,
-                    formattedVat: formattedVat,
-                    formattedTotal: formattedTotal,
+                    formattedAmount: formattedAmount,
                     amountInWords: amountInWords,
                   );
                   await Printing.sharePdf(
@@ -676,76 +542,39 @@ class _ReceiptDocumentCard extends StatelessWidget {
     );
   }
 
-  Widget _verticalLine() => Container(width: 1, color: const Color(0xFF1E293B));
-
-  Widget _metaRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 72,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: Colors.black,
-            ),
+  Widget _rightMetaRow(String label, String value) {
+    return RichText(
+      textAlign: TextAlign.right,
+      text: TextSpan(
+        style: const TextStyle(fontSize: 10.5, color: AppColor.darkNavy),
+        children: [
+          TextSpan(
+            text: '$label ',
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 10,
-              color: Colors.black87,
-            ),
+          TextSpan(
+            text: value,
+            style: const TextStyle(color: AppColor.subtitleColor),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _tableHeaderCell(
-    String text, {
-    required int flex,
-    TextAlign align = TextAlign.left,
-  }) {
-    return Expanded(
-      flex: flex,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-        child: Text(
-          text,
-          textAlign: align,
-          style: const TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            color: Colors.black,
-          ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _tableBodyCell(
-    String text, {
-    required int flex,
-    TextAlign align = TextAlign.left,
-  }) {
-    return Expanded(
-      flex: flex,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 8, 5, 18),
-        child: Text(
-          text,
-          textAlign: align,
-          style: const TextStyle(
-            fontSize: 10,
-            color: Colors.black87,
-            height: 1.35,
+  Widget _labelValueLine(String label, String value) {
+    return RichText(
+      text: TextSpan(
+        style: const TextStyle(fontSize: 11, color: AppColor.textColor),
+        children: [
+          TextSpan(
+            text: '$label ',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColor.darkNavy,
+            ),
           ),
-        ),
+          TextSpan(text: value),
+        ],
       ),
     );
   }
@@ -759,20 +588,23 @@ class _ReceiptDocumentCard extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-            color: Colors.black,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+              color: bold ? AppColor.darkNavy : AppColor.subtitleColor,
+            ),
           ),
         ),
+        const SizedBox(width: 6),
         Text(
           value,
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-            color: Colors.black,
+            color: AppColor.darkNavy,
           ),
         ),
       ],

@@ -8,13 +8,19 @@ class UpcomingClassesModel {
   final List<Datum> data;
 
   factory UpcomingClassesModel.fromJson(Map<String, dynamic> json) {
+    final rawSuccess = json["sucess"] ?? json["success"];
+    final parsedSuccess = rawSuccess is bool
+        ? rawSuccess
+        : (rawSuccess == 1 || rawSuccess?.toString().toLowerCase() == 'true');
+    final rawData = json["data"];
     return UpcomingClassesModel(
-      sucess: (json["sucess"] ?? json["success"]) as bool?,
-      data: json["data"] == null
-          ? []
-          : List<Datum>.from(
-              (json["data"] as List).map((x) => Datum.fromJson(x)),
-            ),
+      sucess: parsedSuccess,
+      data: rawData is List
+          ? rawData
+              .whereType<Map>()
+              .map((x) => Datum.fromJson(Map<String, dynamic>.from(x)))
+              .toList()
+          : [],
     );
   }
 }

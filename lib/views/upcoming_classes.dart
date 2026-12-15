@@ -25,10 +25,12 @@ class UpcomingClasses extends GetView<UpcomingClassController> {
 
         final classes = controller.upcomingClasses.value.data;
         if (classes.isEmpty) {
-          return const AppEmptyState(
+          return AppEmptyState(
             icon: Icons.event_available_outlined,
             title: "No upcoming batches",
             subtitle: "Check back soon for new upcoming batches.",
+            actionLabel: "Retry",
+            onAction: () => controller.getUpcomingClasses(),
           );
         }
 

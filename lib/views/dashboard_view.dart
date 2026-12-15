@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:codeit/controller/auth_controller.dart';
 import 'package:codeit/controller/certificate_controller.dart';
@@ -84,7 +86,7 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                "v5.0.3",
+                "v5.0.4",
                 style: TextStyle(
                   color: AppColor.primaryOrange,
                   fontSize: 11,
@@ -129,7 +131,8 @@ class DashboardView extends StatelessWidget {
           biometricSupport: biometricSupport,
           initials: initials.isEmpty ? "S" : initials,
         ),
-        body: courseController.isLoading.value &&
+        body:
+            courseController.isLoading.value &&
                 courseController.courses.value.data.isEmpty
             ? const Center(
                 child: CircularProgressIndicator(color: AppColor.primaryOrange),
@@ -219,9 +222,16 @@ class DashboardView extends StatelessWidget {
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: googleMeetController.liveClasses.length,
                           itemBuilder: (context, index) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _buildLiveClassCard(
-                              googleMeetController.liveClasses[index],
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _LiveClassCard(
+                              data: googleMeetController.liveClasses[index],
+                              courseController: courseController,
+                              onJoin: () => _launchUrl(
+                                googleMeetController
+                                    .liveClasses[index]
+                                    .meetLink,
+                              ),
+                              onOpenGroup: (url) => _launchUrl(url),
                             ),
                           ),
                         ),
@@ -298,8 +308,9 @@ class DashboardView extends StatelessWidget {
                               Icon(
                                 Icons.school_outlined,
                                 size: 42,
-                                color: AppColor.subtitleColor
-                                    .withValues(alpha: 0.6),
+                                color: AppColor.subtitleColor.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               const SizedBox(height: 10),
                               const Text(
@@ -518,9 +529,7 @@ class DashboardView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: item.bg,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: item.color.withValues(alpha: 0.22),
-                  ),
+                  border: Border.all(color: item.color.withValues(alpha: 0.22)),
                 ),
                 child: Column(
                   children: [
@@ -630,86 +639,6 @@ class DashboardView extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildLiveClassCard(Datum data) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFECFDF5), Colors.white],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColor.successGreen.withValues(alpha: 0.45),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.successGreen.withValues(alpha: 0.1),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColor.successGreen,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.videocam_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  data.courseName ?? 'Live Class',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColor.darkNavy,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "${data.mentorName ?? 'Mentor'} • ${data.classTime ?? 'N/A'}",
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColor.subtitleColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: () => _launchUrl(data.meetLink),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.successGreen,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Join'),
-          ),
-        ],
       ),
     );
   }
@@ -927,8 +856,9 @@ class DashboardView extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 20,
-                          backgroundColor: AppColor.primaryOrange
-                              .withValues(alpha: 0.2),
+                          backgroundColor: AppColor.primaryOrange.withValues(
+                            alpha: 0.2,
+                          ),
                           child: Text(
                             initials,
                             style: const TextStyle(
@@ -1141,10 +1071,7 @@ class DashboardView extends StatelessWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!launched) {
-        final fallback = await launchUrl(
-          uri,
-          mode: LaunchMode.platformDefault,
-        );
+        final fallback = await launchUrl(uri, mode: LaunchMode.platformDefault);
         if (!fallback) {
           CustomDialogs.quickError(message: 'Could not open the meeting link');
         }
@@ -1152,5 +1079,478 @@ class DashboardView extends StatelessWidget {
     } catch (_) {
       CustomDialogs.quickError(message: 'Could not open the meeting link');
     }
+  }
+}
+
+class _LiveClassCard extends StatefulWidget {
+  final Datum data;
+  final CourseController courseController;
+  final VoidCallback onJoin;
+  final void Function(String url) onOpenGroup;
+
+  const _LiveClassCard({
+    required this.data,
+    required this.courseController,
+    required this.onJoin,
+    required this.onOpenGroup,
+  });
+
+  @override
+  State<_LiveClassCard> createState() => _LiveClassCardState();
+}
+
+class _LiveClassCardState extends State<_LiveClassCard> {
+  Timer? _timer;
+  String? _countdownText;
+  bool _isLiveNow = false;
+  bool _isEnded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateCountdown();
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _updateCountdown(),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveClassCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.classTime != widget.data.classTime) {
+      _updateCountdown();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _updateCountdown() {
+    final raw = widget.data.classTime?.trim() ?? '';
+    final parsed = _parseTimeRange(raw);
+    if (parsed == null) {
+      if (_countdownText != null || _isLiveNow || _isEnded) {
+        setState(() {
+          _countdownText = null;
+          _isLiveNow = false;
+          _isEnded = false;
+        });
+      }
+      return;
+    }
+
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day, parsed.$1, parsed.$2);
+    var end = parsed.$3 != null
+        ? DateTime(now.year, now.month, now.day, parsed.$3!, parsed.$4!)
+        : start.add(const Duration(minutes: 90));
+    if (end.isBefore(start)) {
+      end = end.add(const Duration(days: 1));
+    }
+
+    if (!now.isBefore(start) && now.isBefore(end)) {
+      if (!_isLiveNow || _isEnded || _countdownText != 'Class Started') {
+        setState(() {
+          _isLiveNow = true;
+          _isEnded = false;
+          _countdownText = 'Class Started';
+        });
+      }
+      return;
+    }
+
+    if (!now.isBefore(end)) {
+      if (_isLiveNow || !_isEnded || _countdownText != 'Class Ended') {
+        setState(() {
+          _isLiveNow = false;
+          _isEnded = true;
+          _countdownText = 'Class Ended';
+        });
+      }
+      return;
+    }
+
+    final diff = start.difference(now);
+    final h = diff.inHours.toString().padLeft(2, '0');
+    final m = (diff.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (diff.inSeconds % 60).toString().padLeft(2, '0');
+    final nextText = 'Starts in  ${h}h ${m}m ${s}s';
+
+    if (_isLiveNow || _isEnded || _countdownText != nextText) {
+      setState(() {
+        _isLiveNow = false;
+        _isEnded = false;
+        _countdownText = nextText;
+      });
+    }
+  }
+
+  (int, int, int?, int?)? _parseTimeRange(String input) {
+    final matches = RegExp(
+      r'(\d{1,2})(?::(\d{2}))?\s*(am|pm)?',
+      caseSensitive: false,
+    ).allMatches(input).toList();
+    if (matches.isEmpty) return null;
+
+    int to24Hour(int hour, String? period) {
+      if (period == null) return hour % 24;
+      final lower = period.toLowerCase();
+      if (lower == 'pm' && hour < 12) return hour + 12;
+      if (lower == 'am' && hour == 12) return 0;
+      return hour;
+    }
+
+    final m1 = matches.first;
+    final p1 = m1.group(3) ?? (matches.length > 1 ? matches[1].group(3) : null);
+    final sh = to24Hour(int.parse(m1.group(1)!), p1);
+    final sm = int.tryParse(m1.group(2) ?? '0') ?? 0;
+
+    if (matches.length > 1) {
+      final m2 = matches[1];
+      final eh = to24Hour(int.parse(m2.group(1)!), m2.group(3));
+      final em = int.tryParse(m2.group(2) ?? '0') ?? 0;
+      return (sh, sm, eh, em);
+    }
+    return (sh, sm, null, null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final courseName = data.courseName?.trim() ?? 'Live Class';
+    final matchedCourse = widget.courseController.courses.value.data
+        .cast<dynamic>()
+        .firstWhere(
+          (c) =>
+              (c.courseName?.toString().trim().toLowerCase() ?? '') ==
+              courseName.toLowerCase(),
+          orElse: () => null,
+        );
+    final videoCount = data.videosCount ?? matchedCourse?.lessons;
+    final whatsappUrl = data.whatsappLink?.trim() ?? '';
+
+    return Container(
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B1324),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.darkNavy.withValues(alpha: 0.25),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -36,
+            top: -36,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColor.primaryOrange.withValues(alpha: 0.16),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top pills: Google Meet Live + Class Time
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.video_call_rounded,
+                            size: 15,
+                            color: Color(0xFF34A853),
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Google Meet Live',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF10B981,
+                          ).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(
+                              0xFF10B981,
+                            ).withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 13.5,
+                              color: Color(0xFF6EE7B7),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                data.classTime ?? 'N/A',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFA7F3D0),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Course Title
+                Text(
+                  courseName,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.25,
+                    letterSpacing: -0.3,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+
+                // Mentor Name
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.cast_for_education_rounded,
+                      size: 16,
+                      color: AppColor.primaryOrange,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        data.mentorName ?? 'Mentor',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Countdown / Status Pill
+                if (_countdownText != null) ...[
+                  const SizedBox(height: 14),
+                  Builder(
+                    builder: (context) {
+                      final Color accent = _isLiveNow
+                          ? AppColor.successGreen
+                          : _isEnded
+                          ? AppColor.errorRed
+                          : const Color(0xFFF59E0B);
+                      final Color textColor = _isLiveNow
+                          ? const Color(0xFFA7F3D0)
+                          : _isEnded
+                          ? const Color(0xFFFCA5A5)
+                          : const Color(0xFFFDE68A);
+                      final IconData statusIcon = _isLiveNow
+                          ? Icons.sensors_rounded
+                          : _isEnded
+                          ? Icons.event_busy_rounded
+                          : Icons.hourglass_bottom_rounded;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(statusIcon, size: 14, color: textColor),
+                            const SizedBox(width: 6),
+                            Text(
+                              _countdownText!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Colors.white.withValues(alpha: 0.1),
+                ),
+                const SizedBox(height: 14),
+
+                // Bottom Action Row: Join Live Class + Group + Video Count
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed: widget.onJoin,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColor.primaryOrange,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.videocam_rounded, size: 18),
+                          label: const Text(
+                            'Join Live Class',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (whatsappUrl.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed: () => widget.onOpenGroup(whatsappUrl),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0D9488),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.chat_rounded, size: 16),
+                          label: const Text(
+                            'Group',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (videoCount != null) ...[
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: matchedCourse?.enrollmentId != null
+                            ? () {
+                                widget.courseController.getCourse(
+                                  matchedCourse.enrollmentId!,
+                                );
+                                Get.toNamed(AppRoutes.course);
+                              }
+                            : null,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.1),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.play_circle_fill_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '$videoCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

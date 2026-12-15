@@ -14,12 +14,11 @@ void main() {
 
     final bytes = await ReceiptPdf.generate(
       receipt: receipt,
+      receiptNo: 'CIT-000101',
       studentName: 'Sajal Shrestha',
       studentPhone: '9800000000',
-      formattedSubtotal: '15,000',
-      formattedVat: '1,950',
-      formattedTotal: '16,950',
-      amountInWords: 'SIXTEEN THOUSAND NINE HUNDRED FIFTY',
+      formattedAmount: '15,000',
+      amountInWords: 'FIFTEEN THOUSAND',
     );
 
     expect(bytes, isNotEmpty);

@@ -23,6 +23,8 @@ class Datum {
         required this.mentorName,
         required this.classTime,
         required this.meetLink,
+        this.whatsappLink,
+        this.videosCount,
     });
 
     final int? id;
@@ -30,6 +32,8 @@ class Datum {
     final String? mentorName;
     final String? classTime;
     final String? meetLink;
+    final String? whatsappLink;
+    final int? videosCount;
 
     factory Datum.fromJson(Map<String, dynamic> json){ 
         return Datum(
@@ -38,6 +42,13 @@ class Datum {
             mentorName: json["mentor_name"],
             classTime: json["class_time"],
             meetLink: json["meet_link"],
+            whatsappLink: (json["whatsapp_group"] ??
+                    json["whatsapp_link"] ??
+                    json["group_link"])
+                ?.toString(),
+            videosCount: int.tryParse(
+              (json["videos_count"] ?? json["lessons"])?.toString() ?? '',
+            ),
         );
     }
 
