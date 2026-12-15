@@ -154,206 +154,209 @@ class DashboardView extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 880),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Vibrant Gradient Hero Banner
-                      _buildHeroBanner(firstName),
-                      const SizedBox(height: 18),
-
-                      // Colorful Quick Actions Strip
-                      _buildQuickActions(courseController),
-                      const SizedBox(height: 18),
-
-                      // Vibrant Gradient Bento Stat Cards
-                      Row(
                         children: [
-                          Expanded(
-                            child: _buildGradientStatCard(
-                              icon: Icons.menu_book_rounded,
-                              colors: const [
-                                AppColor.darkNavy,
-                                Color(0xFF334155),
-                              ],
-                              shadowColor: AppColor.darkNavy,
-                              title: 'Active Courses',
-                              value: '${courseController.activeCourses.value}',
-                              onTap: () => Get.toNamed(AppRoutes.mycourse),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildGradientStatCard(
-                              icon: Icons.workspace_premium_rounded,
-                              colors: const [
-                                Color(0xFFE86346),
-                                AppColor.primaryOrangeDark,
-                              ],
-                              shadowColor: AppColor.primaryOrange,
-                              title: 'Certificates',
-                              value:
-                                  '${certificateController.certificates.value.data.length}',
-                              onTap: () => Get.toNamed(AppRoutes.certificates),
-                            ),
-                          ),
-                        ],
-                      ),
+                          // Vibrant Gradient Hero Banner
+                          _buildHeroBanner(firstName),
+                          const SizedBox(height: 18),
 
-                      // Live Classes Section
-                      if (googleMeetController.liveClasses.isNotEmpty) ...[
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            const Text(
-                              "Live Classes",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.darkNavy,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const StatusPill(
-                              label: "LIVE NOW",
-                              color: AppColor.successGreen,
-                              icon: Icons.sensors_rounded,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: googleMeetController.liveClasses.length,
-                          itemBuilder: (context, index) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _LiveClassCard(
-                              data: googleMeetController.liveClasses[index],
-                              courseController: courseController,
-                              onJoin: () => _launchUrl(
-                                googleMeetController
-                                    .liveClasses[index]
-                                    .meetLink,
-                              ),
-                              onOpenGroup: (url) => _launchUrl(url),
-                            ),
-                          ),
-                        ),
-                      ],
+                          // Colorful Quick Actions Strip
+                          _buildQuickActions(courseController),
+                          const SizedBox(height: 18),
 
-                      const SizedBox(height: 24),
-
-                      // My Courses Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'My Courses',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppColor.darkNavy,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              courseController.getCourses();
-                              Get.toNamed(AppRoutes.mycourse);
-                            },
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFE86346),
-                                    AppColor.primaryOrange,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'See All',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  SizedBox(width: 4),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      if (courseController.courses.value.data.isEmpty)
-                        AppSurfaceCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 28,
-                          ),
-                          child: Column(
+                          // Vibrant Gradient Bento Stat Cards
+                          Row(
                             children: [
-                              Icon(
-                                Icons.school_outlined,
-                                size: 42,
-                                color: AppColor.subtitleColor.withValues(
-                                  alpha: 0.6,
+                              Expanded(
+                                child: _buildGradientStatCard(
+                                  icon: Icons.menu_book_rounded,
+                                  colors: const [
+                                    AppColor.darkNavy,
+                                    Color(0xFF334155),
+                                  ],
+                                  shadowColor: AppColor.darkNavy,
+                                  title: 'Active Courses',
+                                  value:
+                                      '${courseController.activeCourses.value}',
+                                  onTap: () => Get.toNamed(AppRoutes.mycourse),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              const Text(
-                                "No enrolled courses yet",
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColor.darkNavy,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                "Your enrolled courses and recorded videos will appear here.",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColor.subtitleColor,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildGradientStatCard(
+                                  icon: Icons.workspace_premium_rounded,
+                                  colors: const [
+                                    Color(0xFFE86346),
+                                    AppColor.primaryOrangeDark,
+                                  ],
+                                  shadowColor: AppColor.primaryOrange,
+                                  title: 'Certificates',
+                                  value:
+                                      '${certificateController.certificates.value.data.length}',
+                                  onTap: () =>
+                                      Get.toNamed(AppRoutes.certificates),
                                 ),
                               ),
                             ],
                           ),
-                        )
-                      else
-                        ListView.builder(
-                          itemCount:
-                              courseController.courses.value.data.length > 4
-                              ? 4
-                              : courseController.courses.value.data.length,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemBuilder: (context, index) {
-                            final course =
-                                courseController.courses.value.data[index];
-                            return _buildModernCourseCard(
-                              course,
-                              courseController,
-                            );
-                          },
-                        ),
-                    ],
+
+                          // Live Classes Section
+                          if (googleMeetController.liveClasses.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            Row(
+                              children: [
+                                const Text(
+                                  "Live Classes",
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColor.darkNavy,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const StatusPill(
+                                  label: "LIVE NOW",
+                                  color: AppColor.successGreen,
+                                  icon: Icons.sensors_rounded,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount:
+                                  googleMeetController.liveClasses.length,
+                              itemBuilder: (context, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _LiveClassCard(
+                                  data: googleMeetController.liveClasses[index],
+                                  courseController: courseController,
+                                  onJoin: () => _launchUrl(
+                                    googleMeetController
+                                        .liveClasses[index]
+                                        .meetLink,
+                                  ),
+                                  onOpenGroup: (url) => _launchUrl(url),
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 24),
+
+                          // My Courses Header
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'My Courses',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColor.darkNavy,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  courseController.getCourses();
+                                  Get.toNamed(AppRoutes.mycourse);
+                                },
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFE86346),
+                                        AppColor.primaryOrange,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'See All',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          if (courseController.courses.value.data.isEmpty)
+                            AppSurfaceCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 28,
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.school_outlined,
+                                    size: 42,
+                                    color: AppColor.subtitleColor.withValues(
+                                      alpha: 0.6,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    "No enrolled courses yet",
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.darkNavy,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    "Your enrolled courses and recorded videos will appear here.",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColor.subtitleColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            ListView.builder(
+                              itemCount:
+                                  courseController.courses.value.data.length > 4
+                                  ? 4
+                                  : courseController.courses.value.data.length,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemBuilder: (context, index) {
+                                final course =
+                                    courseController.courses.value.data[index];
+                                return _buildModernCourseCard(
+                                  course,
+                                  courseController,
+                                );
+                              },
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -1145,9 +1148,34 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day, parsed.$1, parsed.$2);
+    final parsedStartDate = widget.data.startDate != null
+        ? DateTime.tryParse(widget.data.startDate!)
+        : null;
+    final baseDay =
+        (parsedStartDate != null &&
+            DateTime(
+              parsedStartDate.year,
+              parsedStartDate.month,
+              parsedStartDate.day,
+            ).isAfter(DateTime(now.year, now.month, now.day)))
+        ? parsedStartDate
+        : now;
+
+    final start = DateTime(
+      baseDay.year,
+      baseDay.month,
+      baseDay.day,
+      parsed.$1,
+      parsed.$2,
+    );
     var end = parsed.$3 != null
-        ? DateTime(now.year, now.month, now.day, parsed.$3!, parsed.$4!)
+        ? DateTime(
+            baseDay.year,
+            baseDay.month,
+            baseDay.day,
+            parsed.$3!,
+            parsed.$4!,
+          )
         : start.add(const Duration(minutes: 90));
     if (end.isBefore(start)) {
       end = end.add(const Duration(days: 1));
@@ -1176,10 +1204,13 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     final diff = start.difference(now);
-    final h = diff.inHours.toString().padLeft(2, '0');
+    final d = diff.inDays;
+    final h = (diff.inHours % 24).toString().padLeft(2, '0');
     final m = (diff.inMinutes % 60).toString().padLeft(2, '0');
     final s = (diff.inSeconds % 60).toString().padLeft(2, '0');
-    final nextText = 'Starts in  ${h}h ${m}m ${s}s';
+    final nextText = d > 0
+        ? 'Starts in  ${d}d ${h}h ${m}m ${s}s'
+        : 'Starts in  ${h}h ${m}m ${s}s';
 
     if (_isLiveNow || _isEnded || _countdownText != nextText) {
       setState(() {
@@ -1232,7 +1263,9 @@ class _LiveClassCardState extends State<_LiveClassCard> {
           orElse: () => null,
         );
     final videoCount = data.videosCount ?? matchedCourse?.lessons;
-    final whatsappUrl = data.whatsappLink?.trim() ?? '';
+    final hasStarted = data.hasStarted ?? true;
+    final whatsappUrl = hasStarted ? (data.whatsappLink?.trim() ?? '') : '';
+    final hasMeet = (data.meetLink?.trim().isNotEmpty ?? false);
 
     return Container(
       clipBehavior: Clip.hardEdge,
@@ -1397,17 +1430,17 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                       final Color accent = _isLiveNow
                           ? AppColor.successGreen
                           : _isEnded
-                          ? AppColor.errorRed
+                          ? const Color(0xFF94A3B8)
                           : const Color(0xFFF59E0B);
                       final Color textColor = _isLiveNow
                           ? const Color(0xFFA7F3D0)
                           : _isEnded
-                          ? const Color(0xFFFCA5A5)
+                          ? Colors.white70
                           : const Color(0xFFFDE68A);
                       final IconData statusIcon = _isLiveNow
                           ? Icons.sensors_rounded
                           : _isEnded
-                          ? Icons.event_busy_rounded
+                          ? Icons.check_circle_outline_rounded
                           : Icons.hourglass_bottom_rounded;
                       return Container(
                         padding: const EdgeInsets.symmetric(
@@ -1455,16 +1488,25 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                       child: SizedBox(
                         height: 44,
                         child: ElevatedButton.icon(
-                          onPressed: widget.onJoin,
+                          onPressed: hasMeet ? widget.onJoin : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.primaryOrange,
                             foregroundColor: Colors.white,
+                            disabledBackgroundColor: Colors.white.withValues(
+                              alpha: 0.12,
+                            ),
+                            disabledForegroundColor: Colors.white38,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          icon: const Icon(Icons.videocam_rounded, size: 18),
+                          icon: Icon(
+                            hasMeet
+                                ? Icons.videocam_rounded
+                                : Icons.videocam_off_rounded,
+                            size: 18,
+                          ),
                           label: const Text(
                             'Join Live Class',
                             style: TextStyle(

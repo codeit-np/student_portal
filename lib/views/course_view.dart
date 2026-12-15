@@ -335,7 +335,7 @@ class _CourseViewState extends State<CourseView> {
                         children: [
                           Text(
                             _selectedTab == 0
-                                ? "Course Content"
+                                ? "Course Syllabus"
                                 : "Study Notes & Resources",
                             style: const TextStyle(
                               fontSize: 18,

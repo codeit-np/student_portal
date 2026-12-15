@@ -23,6 +23,8 @@ class Datum {
         required this.mentorName,
         required this.classTime,
         required this.meetLink,
+        this.startDate,
+        this.hasStarted,
         this.whatsappLink,
         this.videosCount,
     });
@@ -32,6 +34,8 @@ class Datum {
     final String? mentorName;
     final String? classTime;
     final String? meetLink;
+    final String? startDate;
+    final bool? hasStarted;
     final String? whatsappLink;
     final int? videosCount;
 
@@ -42,8 +46,12 @@ class Datum {
             mentorName: json["mentor_name"],
             classTime: json["class_time"],
             meetLink: json["meet_link"],
-            whatsappLink: (json["whatsapp_group"] ??
-                    json["whatsapp_link"] ??
+            startDate: json["start_date"]?.toString(),
+            hasStarted: json["has_started"] is bool
+                ? json["has_started"] as bool
+                : null,
+            whatsappLink: (json["whatsapp_link"] ??
+                    json["whatsapp_group"] ??
                     json["group_link"])
                 ?.toString(),
             videosCount: int.tryParse(
