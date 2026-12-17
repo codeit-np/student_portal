@@ -257,6 +257,12 @@ class DashboardView extends StatelessWidget {
                                       classGroupId: liveItem.id,
                                       courseName: liveItem.courseName,
                                     );
+                                final resolvedAdmissionId =
+                                    liveItem.admissionId ??
+                                    matchedCourse?.enrollmentId;
+                                final activeAttId =
+                                    activeSession?.id ??
+                                    liveItem.activeAttendanceId;
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: _LiveClassCard(
@@ -265,14 +271,13 @@ class DashboardView extends StatelessWidget {
                                     activeSession: activeSession,
                                     onJoin: () => attendanceController
                                         .joinClassAndOpenMeet(
-                                          admissionId:
-                                              matchedCourse?.enrollmentId,
+                                          admissionId: resolvedAdmissionId,
                                           fallbackMeetLink: liveItem.meetLink,
                                           openMeetUrl: _launchUrl,
                                         ),
-                                    onEndClass: activeSession != null
+                                    onEndClass: activeAttId != null
                                         ? () => attendanceController.endSession(
-                                            activeSession.id,
+                                            activeAttId,
                                           )
                                         : null,
                                     onOpenGroup: (url) => _launchUrl(url),
@@ -696,6 +701,7 @@ class DashboardView extends StatelessWidget {
     CourseController courseController,
   ) {
     final isPending = course.status?.toLowerCase() == "pending";
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -1343,8 +1349,19 @@ class _LiveClassCard extends StatefulWidget {
 class _LiveClassCardState extends State<_LiveClassCard> {
   Timer? _timer;
   String? _countdownText;
+  String? _joinRemainingText;
+  String? _opensAtLabel;
   bool _isLiveNow = false;
   bool _isEnded = false;
+  bool _canJoinNow = true;
+
+  String _formatTime12h(DateTime dt) {
+    final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final hStr = h12.toString().padLeft(2, '0');
+    final mStr = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hStr:$mStr $period';
+  }
 
   @override
   void initState() {
@@ -1419,10 +1436,12 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     if (!now.isBefore(start) && now.isBefore(end)) {
-      if (!_isLiveNow || _isEnded || _countdownText != 'Class Started') {
+      if (!_isLiveNow || _isEnded || !_canJoinNow || _countdownText != 'Class Started') {
         setState(() {
           _isLiveNow = true;
           _isEnded = false;
+          _canJoinNow = true;
+          _joinRemainingText = null;
           _countdownText = 'Class Started';
         });
       }
@@ -1430,10 +1449,12 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     if (!now.isBefore(end)) {
-      if (_isLiveNow || !_isEnded || _countdownText != 'Class Ended') {
+      if (_isLiveNow || !_isEnded || _canJoinNow || _countdownText != 'Class Ended') {
         setState(() {
           _isLiveNow = false;
           _isEnded = true;
+          _canJoinNow = false;
+          _joinRemainingText = null;
           _countdownText = 'Class Ended';
         });
       }
@@ -1449,10 +1470,37 @@ class _LiveClassCardState extends State<_LiveClassCard> {
         ? 'Starts in  ${d}d ${h}h ${m}m ${s}s'
         : 'Starts in  ${h}h ${m}m ${s}s';
 
-    if (_isLiveNow || _isEnded || _countdownText != nextText) {
+    final opensAt = widget.data.joinOpensAt ??
+        start.subtract(const Duration(minutes: 15));
+    final opensLabel = _formatTime12h(opensAt);
+    final isJoined = widget.activeSession != null || widget.data.isJoined;
+    final allowed = isJoined || !now.isBefore(opensAt);
+    String? nextJoinRem;
+    if (!allowed) {
+      final jDiff = opensAt.difference(now);
+      final jd = jDiff.inDays;
+      final jhRaw = jDiff.inHours % 24;
+      final jm = (jDiff.inMinutes % 60).toString().padLeft(2, '0');
+      final js = (jDiff.inSeconds % 60).toString().padLeft(2, '0');
+      nextJoinRem = jd > 0
+          ? '${jd}d ${jhRaw}h ${jm}m'
+          : jhRaw > 0
+              ? '${jhRaw}h ${jm}m ${js}s'
+              : '${jm}m ${js}s';
+    }
+
+    if (_isLiveNow ||
+        _isEnded ||
+        _canJoinNow != allowed ||
+        _joinRemainingText != nextJoinRem ||
+        _opensAtLabel != opensLabel ||
+        _countdownText != nextText) {
       setState(() {
         _isLiveNow = false;
         _isEnded = false;
+        _canJoinNow = allowed;
+        _joinRemainingText = nextJoinRem;
+        _opensAtLabel = opensLabel;
         _countdownText = nextText;
       });
     }
@@ -1503,6 +1551,20 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     final hasStarted = data.hasStarted ?? true;
     final whatsappUrl = hasStarted ? (data.whatsappLink?.trim() ?? '') : '';
     final hasMeet = (data.meetLink?.trim().isNotEmpty ?? false);
+
+    final isJoined = widget.activeSession != null || data.isJoined;
+    final canPressJoin = hasMeet && (_canJoinNow || isJoined || (data.canJoin ?? false));
+    final joinLabel = !hasMeet
+        ? 'Join Google Meet'
+        : _isEnded
+            ? 'Google Meet · Class Ended'
+            : !canPressJoin && _joinRemainingText != null
+                ? (_opensAtLabel != null
+                    ? 'Join Google Meet · $_opensAtLabel NPT ($_joinRemainingText)'
+                    : 'Join Google Meet · $_joinRemainingText')
+                : isJoined
+                    ? 'Rejoin Google Meet'
+                    : 'Join Google Meet';
 
     return Container(
       clipBehavior: Clip.hardEdge,
@@ -1718,73 +1780,56 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                 ),
                 const SizedBox(height: 14),
 
-                // Bottom Action Row: Join Live Class + Group + Video Count
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 44,
-                        child: ElevatedButton.icon(
-                          onPressed: hasMeet ? widget.onJoin : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColor.primaryOrange,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.white.withValues(
-                              alpha: 0.12,
-                            ),
-                            disabledForegroundColor: Colors.white38,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: Icon(
-                            hasMeet
-                                ? Icons.videocam_rounded
-                                : Icons.videocam_off_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            widget.activeSession != null
-                                ? 'Rejoin Live Class'
-                                : 'Join Live Class',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
+                // Bottom Action Row(s): Join Google Meet + End Class + Group + Video Count
+                Builder(
+                  builder: (context) {
+                    final joinButton = SizedBox(
+                      height: 44,
+                      child: ElevatedButton.icon(
+                        onPressed: canPressJoin ? widget.onJoin : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.primaryOrange,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: const Color(0xFF1E293B),
+                          disabledForegroundColor: Colors.white70,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          minimumSize: const Size(0, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          side: !canPressJoin
+                              ? BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                )
+                              : BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                      ),
-                    ),
-                    if (widget.onEndClass != null) ...[
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        height: 44,
-                        child: ElevatedButton.icon(
-                          onPressed: widget.onEndClass,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColor.successGreen,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: const Icon(Icons.stop_circle_rounded, size: 17),
-                          label: const Text(
-                            'End Class',
-                            style: TextStyle(
+                        icon: Icon(
+                          !hasMeet
+                              ? Icons.videocam_off_rounded
+                              : !canPressJoin
+                                  ? Icons.lock_rounded
+                                  : Icons.videocam_rounded,
+                          size: 16,
+                        ),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.center,
+                          child: Text(
+                            joinLabel,
+                            maxLines: 1,
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
-                    ],
-                    if (whatsappUrl.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      SizedBox(
+                    );
+
+                    Widget buildGroupButton({required bool expanded}) {
+                      final btn = SizedBox(
                         height: 44,
                         child: ElevatedButton.icon(
                           onPressed: () => widget.onOpenGroup(whatsappUrl),
@@ -1806,53 +1851,131 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                    if (videoCount != null) ...[
-                      const SizedBox(width: 8),
-                      InkWell(
-                        onTap: matchedCourse?.enrollmentId != null
-                            ? () {
-                                widget.courseController.getCourse(
-                                  matchedCourse.enrollmentId!,
-                                );
-                                Get.toNamed(AppRoutes.course);
-                              }
-                            : null,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1E293B),
+                      );
+                      return expanded ? Expanded(child: btn) : btn;
+                    }
+
+                    final videoBadge = videoCount == null
+                        ? null
+                        : InkWell(
+                            onTap: matchedCourse?.enrollmentId != null
+                                ? () {
+                                    widget.courseController.getCourse(
+                                      matchedCourse.enrollmentId!,
+                                    );
+                                    Get.toNamed(AppRoutes.course);
+                                  }
+                                : null,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.1),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.play_circle_fill_rounded,
-                                size: 16,
-                                color: Colors.white,
+                            child: Container(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '$videoCount',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1E293B),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.1),
                                 ),
                               ),
-                            ],
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.play_circle_fill_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '$videoCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+
+                    final stackActions =
+                        !canPressJoin || widget.onEndClass != null;
+
+                    if (stackActions) {
+                      final secondaryActions = <Widget>[
+                        if (widget.onEndClass != null)
+                          Expanded(
+                            child: SizedBox(
+                              height: 44,
+                              child: ElevatedButton.icon(
+                                onPressed: widget.onEndClass,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColor.successGreen,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.stop_circle_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text(
+                                  'End Class',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ],
+                        if (whatsappUrl.isNotEmpty) ...[
+                          if (widget.onEndClass != null)
+                            const SizedBox(width: 8),
+                          buildGroupButton(expanded: true),
+                        ],
+                        if (videoBadge != null) ...[
+                          if (widget.onEndClass != null ||
+                              whatsappUrl.isNotEmpty)
+                            const SizedBox(width: 8),
+                          videoBadge,
+                        ],
+                      ];
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          joinButton,
+                          if (secondaryActions.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Row(children: secondaryActions),
+                          ],
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: joinButton),
+                        if (whatsappUrl.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          buildGroupButton(expanded: false),
+                        ],
+                        if (videoBadge != null) ...[
+                          const SizedBox(width: 8),
+                          videoBadge,
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

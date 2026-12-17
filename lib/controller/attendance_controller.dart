@@ -1,6 +1,7 @@
 import 'package:codeit/model/attendance_model.dart';
 import 'package:codeit/services/attendance_service.dart';
 import 'package:codeit/utils/helper.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
@@ -79,6 +80,20 @@ class AttendanceController extends GetxController {
           }
           await fetchAttendance();
         }
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 422) {
+          final msg = (e.response?.data is Map)
+              ? e.response?.data['message']?.toString()
+              : null;
+          CustomDialogs.warning(
+            title: 'Class Not Open Yet',
+            message: msg?.isNotEmpty == true
+                ? msg!
+                : 'Live class join opens 15 minutes before start time.',
+          );
+          return;
+        }
+        debugPrint('Join attendance DioException: $e');
       } catch (e) {
         debugPrint('Join attendance error: $e');
       } finally {
