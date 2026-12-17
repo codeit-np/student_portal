@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:codeit/controller/attendance_controller.dart';
 import 'package:codeit/controller/auth_controller.dart';
 import 'package:codeit/controller/certificate_controller.dart';
 import 'package:codeit/controller/course_controller.dart';
 import 'package:codeit/controller/googlemeet_controller.dart';
 import 'package:codeit/controller/storage_controller.dart';
+import 'package:codeit/model/attendance_model.dart';
 import 'package:codeit/model/googlemeet_model.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
@@ -26,6 +28,7 @@ class DashboardView extends StatelessWidget {
     final authController = Get.find<AuthController>();
     final certificateController = Get.find<CertificateController>();
     final googleMeetController = Get.put(GoogleMeetController());
+    final attendanceController = Get.put(AttendanceController());
     final box = GetStorage();
     final biometricSupport = box.read("biometricSupport");
 
@@ -144,6 +147,7 @@ class DashboardView extends StatelessWidget {
                     courseController.getCourses(),
                     googleMeetController.getLiveClasses(),
                     certificateController.getCertificated(),
+                    attendanceController.fetchAttendance(),
                   ]);
                 },
                 child: SingleChildScrollView(
@@ -227,19 +231,54 @@ class DashboardView extends StatelessWidget {
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount:
                                   googleMeetController.liveClasses.length,
-                              itemBuilder: (context, index) => Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _LiveClassCard(
-                                  data: googleMeetController.liveClasses[index],
-                                  courseController: courseController,
-                                  onJoin: () => _launchUrl(
-                                    googleMeetController
-                                        .liveClasses[index]
-                                        .meetLink,
+                              itemBuilder: (context, index) {
+                                final liveItem =
+                                    googleMeetController.liveClasses[index];
+                                final matchedCourse = courseController
+                                    .courses
+                                    .value
+                                    .data
+                                    .cast<dynamic>()
+                                    .firstWhere(
+                                      (c) =>
+                                          (c.courseName
+                                                  ?.toString()
+                                                  .trim()
+                                                  .toLowerCase() ??
+                                              '') ==
+                                          (liveItem.courseName
+                                                  ?.trim()
+                                                  .toLowerCase() ??
+                                              ''),
+                                      orElse: () => null,
+                                    );
+                                final activeSession = attendanceController
+                                    .activeSessionFor(
+                                      classGroupId: liveItem.id,
+                                      courseName: liveItem.courseName,
+                                    );
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _LiveClassCard(
+                                    data: liveItem,
+                                    courseController: courseController,
+                                    activeSession: activeSession,
+                                    onJoin: () => attendanceController
+                                        .joinClassAndOpenMeet(
+                                          admissionId:
+                                              matchedCourse?.enrollmentId,
+                                          fallbackMeetLink: liveItem.meetLink,
+                                          openMeetUrl: _launchUrl,
+                                        ),
+                                    onEndClass: activeSession != null
+                                        ? () => attendanceController.endSession(
+                                            activeSession.id,
+                                          )
+                                        : null,
+                                    onOpenGroup: (url) => _launchUrl(url),
                                   ),
-                                  onOpenGroup: (url) => _launchUrl(url),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ],
 
@@ -356,6 +395,10 @@ class DashboardView extends StatelessWidget {
                                 );
                               },
                             ),
+                          if (attendanceController.history.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            _buildAttendanceSection(attendanceController),
+                          ],
                         ],
                       ),
                     ),
@@ -1059,6 +1102,196 @@ class DashboardView extends StatelessWidget {
     );
   }
 
+  Widget _buildAttendanceSection(AttendanceController attendanceController) {
+    final records = attendanceController.history.take(10).toList();
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(18),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryOrangeLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.fact_check_rounded,
+                  size: 18,
+                  color: AppColor.primaryOrange,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Class Attendance',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.darkNavy,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Recorded when you join a live class. Open sessions end after 3 hours.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColor.subtitleColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppColor.borderColor),
+          const SizedBox(height: 10),
+          ...records.map((att) => _buildAttendanceRow(att, attendanceController)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttendanceRow(
+    StudentAttendance att,
+    AttendanceController attendanceController,
+  ) {
+    String fmtTime(DateTime? dt) {
+      if (dt == null) return '-';
+      final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+      final min = dt.minute.toString().padLeft(2, '0');
+      final period = dt.hour >= 12 ? 'PM' : 'AM';
+      return '$hour12:$min $period';
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColor.backgroundColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColor.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  att.courseName ?? 'Live Class',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.darkNavy,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (att.isActive)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColor.successBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 7,
+                        color: AppColor.successGreen,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'In Class',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColor.successGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Text(
+                  att.durationLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: att.autoEnded
+                        ? AppColor.warningAmber
+                        : AppColor.darkNavy,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  '${att.date ?? '-'} • ${fmtTime(att.joinedAt)} - ${att.endedAt != null ? fmtTime(att.endedAt) : 'Ongoing'}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColor.subtitleColor,
+                  ),
+                ),
+              ),
+              if (att.isActive)
+                SizedBox(
+                  height: 30,
+                  child: ElevatedButton(
+                    onPressed: () => attendanceController.endSession(att.id),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.successGreen,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'End Class',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const Text(
+                  'Completed',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.subtitleColor,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _launchUrl(String? url) async {
     var trimmed = url?.trim() ?? '';
     if (trimmed.isEmpty) {
@@ -1089,13 +1322,17 @@ class DashboardView extends StatelessWidget {
 class _LiveClassCard extends StatefulWidget {
   final Datum data;
   final CourseController courseController;
+  final StudentAttendance? activeSession;
   final VoidCallback onJoin;
+  final VoidCallback? onEndClass;
   final void Function(String url) onOpenGroup;
 
   const _LiveClassCard({
     required this.data,
     required this.courseController,
+    this.activeSession,
     required this.onJoin,
+    this.onEndClass,
     required this.onOpenGroup,
   });
 
@@ -1507,9 +1744,11 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                                 : Icons.videocam_off_rounded,
                             size: 18,
                           ),
-                          label: const Text(
-                            'Join Live Class',
-                            style: TextStyle(
+                          label: Text(
+                            widget.activeSession != null
+                                ? 'Rejoin Live Class'
+                                : 'Join Live Class',
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1517,6 +1756,32 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                         ),
                       ),
                     ),
+                    if (widget.onEndClass != null) ...[
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed: widget.onEndClass,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColor.successGreen,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.stop_circle_rounded, size: 17),
+                          label: const Text(
+                            'End Class',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     if (whatsappUrl.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       SizedBox(

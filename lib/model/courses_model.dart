@@ -29,6 +29,8 @@ class Datum {
         this.classStatus,
         this.whatsappLink,
         this.classStartDate,
+        this.isLive = false,
+        this.meetLink,
     });
 
     final int? enrollmentId;
@@ -42,6 +44,8 @@ class Datum {
     final String? classStatus;
     final String? whatsappLink;
     final String? classStartDate;
+    final bool isLive;
+    final String? meetLink;
 
     factory Datum.fromJson(Map<String, dynamic> json){ 
         return Datum(
@@ -56,6 +60,8 @@ class Datum {
             classStatus: json["class_status"]?.toString(),
             whatsappLink: json["whatsapp_link"]?.toString(),
             classStartDate: json["class_start_date"]?.toString(),
+            isLive: json["is_live"] == true,
+            meetLink: json["meet_link"]?.toString(),
         );
     }
 

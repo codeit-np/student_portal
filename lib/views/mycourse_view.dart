@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:codeit/controller/attendance_controller.dart';
 import 'package:codeit/controller/course_controller.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
@@ -17,6 +18,10 @@ class MycourseView extends StatefulWidget {
 
 class _MycourseViewState extends State<MycourseView> {
   final CourseController controller = Get.find<CourseController>();
+  final AttendanceController attendanceController =
+      Get.isRegistered<AttendanceController>()
+          ? Get.find<AttendanceController>()
+          : Get.put(AttendanceController());
   String _searchQuery = "";
   String _selectedFilter = "All";
 
@@ -289,6 +294,12 @@ class _ModernCourseCard extends StatelessWidget {
     final whatsappUrl = course.whatsappLink?.toString().trim() ?? "";
     final hasStarted = course.classStatus != 'not_started';
     final showWhatsApp = !isPending && hasStarted && whatsappUrl.isNotEmpty;
+    final meetUrl = course.meetLink?.toString().trim() ?? "";
+    final isLiveNow = !isPending && course.isLive == true && meetUrl.isNotEmpty;
+    final AttendanceController attendanceController =
+        Get.isRegistered<AttendanceController>()
+            ? Get.find<AttendanceController>()
+            : Get.put(AttendanceController());
 
     final cardBody = Padding(
       padding: EdgeInsets.all(expandBody ? 12 : 16),
@@ -349,6 +360,73 @@ class _ModernCourseCard extends StatelessWidget {
               ],
             ],
           ),
+          if (isLiveNow) ...[
+            const SizedBox(height: 12),
+            Obx(() {
+              final activeSession = attendanceController.activeSessionFor(
+                courseName: course.courseName?.toString(),
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 40,
+                    child: ElevatedButton.icon(
+                      onPressed: () => attendanceController.joinClassAndOpenMeet(
+                        admissionId: course.enrollmentId,
+                        fallbackMeetLink: meetUrl,
+                        openMeetUrl: (url) => _openWhatsApp(url ?? meetUrl),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primaryOrange,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.videocam_rounded, size: 17),
+                      label: Text(
+                        activeSession != null
+                            ? 'Rejoin Live Class'
+                            : 'Join Live Class',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (activeSession != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 38,
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            attendanceController.endSession(activeSession.id),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.successGreen,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.stop_circle_rounded, size: 16),
+                        label: const Text(
+                          'End Class',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            }),
+          ],
           if (expandBody) const Spacer() else const SizedBox(height: 14),
           if (expandBody) const SizedBox(height: 10),
           const Divider(height: 1),
