@@ -76,12 +76,12 @@ class ReceiptPdf {
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
                         pw.Text(
-                          'RECEIPT',
+                          'ABBREVIATED RECEIPT',
                           style: pw.TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: pw.FontWeight.bold,
                             color: darkText,
-                            letterSpacing: 1.0,
+                            letterSpacing: 0.8,
                           ),
                         ),
                         pw.SizedBox(height: 6),
@@ -246,36 +246,46 @@ class ReceiptPdf {
                       flex: 9,
                       child: pw.Column(
                         children: [
-                          _totalRow(
-                            'Course Fee',
-                            'Rs. $formattedAmount',
-                            bodyText,
-                            mutedText,
+                          pw.Row(
+                            mainAxisAlignment:
+                                pw.MainAxisAlignment.spaceBetween,
+                            children: [
+                              pw.RichText(
+                                text: pw.TextSpan(
+                                  children: [
+                                    pw.TextSpan(
+                                      text: 'Total ',
+                                      style: pw.TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: pw.FontWeight.bold,
+                                        color: darkText,
+                                      ),
+                                    ),
+                                    const pw.TextSpan(
+                                      text: '(Incl. 13% VAT)',
+                                      style: pw.TextStyle(
+                                        fontSize: 8.5,
+                                        color: mutedText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              pw.Text(
+                                'Rs. $formattedAmount',
+                                style: pw.TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: darkText,
+                                ),
+                              ),
+                            ],
                           ),
-                          pw.SizedBox(height: 5),
-                          _totalRow('Discount', '- Rs. 0', bodyText, mutedText),
-                          pw.SizedBox(height: 5),
-                          _totalRow(
-                            'Sub Total (Taxable)',
-                            'Rs. $formattedAmount',
-                            bodyText,
-                            mutedText,
-                          ),
-                          pw.SizedBox(height: 5),
-                          _totalRow('VAT (13%)', 'Rs. 0', bodyText, mutedText),
                           pw.SizedBox(height: 7),
                           pw.Divider(
                             height: 1,
-                            thickness: 0.8,
-                            color: borderLight,
-                          ),
-                          pw.SizedBox(height: 7),
-                          _totalRow(
-                            'Total',
-                            'Rs. $formattedAmount',
-                            darkText,
-                            darkText,
-                            bold: true,
+                            thickness: 1,
+                            color: darkText,
                           ),
                           pw.SizedBox(height: 7),
                           _totalRow(
@@ -307,16 +317,16 @@ class ReceiptPdf {
                     children: [
                       const pw.TextSpan(
                         text:
-                            'This is an automatically generated receipt. If you need an original bill, please contact our Administration at ',
+                            'This is a computer-generated receipt. If you need the original, please contact ',
                       ),
                       pw.TextSpan(
-                        text: '+977-25-575163',
+                        text: '025-575163',
                         style: pw.TextStyle(
                           fontWeight: pw.FontWeight.bold,
                           color: darkText,
                         ),
                       ),
-                      const pw.TextSpan(text: ' (Sun-Fri, 10 AM - 5 PM).'),
+                      const pw.TextSpan(text: '.'),
                     ],
                   ),
                 ),

@@ -15,6 +15,13 @@ class AttendanceService {
     );
   }
 
+  static Future<Response> fetchAttendanceReport(int classGroupId) async {
+    return DioConnection.dio.get(
+      'student/attendance/report/$classGroupId',
+      options: _authOptions(),
+    );
+  }
+
   static Future<Response> joinClass(
     int admissionId, {
     required String device,

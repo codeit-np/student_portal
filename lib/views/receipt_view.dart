@@ -862,13 +862,18 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      'RECEIPT',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColor.darkNavy,
-                        letterSpacing: 1.0,
+                    const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        'ABBREVIATED RECEIPT',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.darkNavy,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1034,21 +1039,49 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 flex: 11,
                 child: Column(
                   children: [
-                    _totalRow('Course Fee', 'Rs. $formattedAmount'),
-                    const SizedBox(height: 5),
-                    _totalRow('Discount', '- Rs. 0'),
-                    const SizedBox(height: 5),
-                    _totalRow('Sub Total (Taxable)', 'Rs. $formattedAmount'),
-                    const SizedBox(height: 5),
-                    _totalRow('VAT (13%)', 'Rs. 0'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: RichText(
+                            text: const TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: 'Total ',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColor.darkNavy,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '(Incl. 13% VAT)',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: AppColor.subtitleColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Rs. $formattedAmount',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.darkNavy,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 7),
                     const Divider(
                       height: 1,
-                      thickness: 1,
-                      color: AppColor.borderColor,
+                      thickness: 1.2,
+                      color: AppColor.darkNavy,
                     ),
-                    const SizedBox(height: 7),
-                    _totalRow('Total', 'Rs. $formattedAmount', bold: true),
                     const SizedBox(height: 7),
                     _totalRow(
                       'Total Paid',
@@ -1075,16 +1108,16 @@ class _ReceiptDocumentCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text:
-                      'This is an automatically generated receipt. If you need an original bill, please contact our Administration at ',
+                      'This is a computer-generated receipt. If you need the original, please contact ',
                 ),
                 TextSpan(
-                  text: '+977-25-575163',
+                  text: '025-575163',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColor.darkNavy,
                   ),
                 ),
-                TextSpan(text: ' (Sun–Fri, 10 AM – 5 PM).'),
+                TextSpan(text: '.'),
               ],
             ),
           ),

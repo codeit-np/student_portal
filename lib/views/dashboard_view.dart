@@ -13,6 +13,7 @@ import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/app_strings.dart';
 import 'package:codeit/utils/helper.dart';
+import 'package:codeit/views/attendance_report_view.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -89,7 +90,7 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                "v5.0.5",
+                "v5.0.7",
                 style: TextStyle(
                   color: AppColor.primaryOrange,
                   fontSize: 11,
@@ -400,9 +401,16 @@ class DashboardView extends StatelessWidget {
                                 );
                               },
                             ),
-                          if (attendanceController.history.isNotEmpty) ...[
+                          if (googleMeetController.liveClasses.isNotEmpty &&
+                              (_hasCurrentClassAttendance(
+                                attendanceController,
+                                googleMeetController.liveClasses,
+                              ))) ...[
                             const SizedBox(height: 24),
-                            _buildAttendanceSection(attendanceController),
+                            _buildAttendanceSection(
+                              attendanceController,
+                              googleMeetController.liveClasses,
+                            ),
                           ],
                         ],
                       ),
@@ -1006,6 +1014,14 @@ class DashboardView extends StatelessWidget {
               },
             ),
             _buildDrawerItem(
+              icon: Icons.fact_check_rounded,
+              title: 'My Attendance',
+              onTap: () {
+                Get.back();
+                Get.to(() => const AttendanceReportView());
+              },
+            ),
+            _buildDrawerItem(
               icon: Icons.lock_outline_rounded,
               title: 'Change Password',
               onTap: () {
@@ -1108,8 +1124,71 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildAttendanceSection(AttendanceController attendanceController) {
-    final records = attendanceController.history.take(10).toList();
+  bool _matchesCurrentClasses(
+    int? classGroupId,
+    String? courseName,
+    List<Datum> liveClasses,
+  ) {
+    final normCourse = courseName?.trim().toLowerCase() ?? '';
+    return liveClasses.any((live) {
+      if (classGroupId != null && live.id != null) {
+        return classGroupId == live.id;
+      }
+      final liveCourse = live.courseName?.trim().toLowerCase() ?? '';
+      return normCourse.isNotEmpty && normCourse == liveCourse;
+    });
+  }
+
+  bool _hasCurrentClassAttendance(
+    AttendanceController attendanceController,
+    List<Datum> liveClasses,
+  ) {
+    return attendanceController.history.any(
+          (a) => _matchesCurrentClasses(
+            a.classGroupId,
+            a.courseName,
+            liveClasses,
+          ),
+        ) ||
+        attendanceController.batches.any(
+          (b) => _matchesCurrentClasses(
+            b.classGroupId,
+            b.courseName,
+            liveClasses,
+          ),
+        ) ||
+        attendanceController.activeSessions.any(
+          (a) => _matchesCurrentClasses(
+            a.classGroupId,
+            a.courseName,
+            liveClasses,
+          ),
+        );
+  }
+
+  Widget _buildAttendanceSection(
+    AttendanceController attendanceController,
+    List<Datum> liveClasses,
+  ) {
+    final records = attendanceController.history
+        .where(
+          (a) => _matchesCurrentClasses(
+            a.classGroupId,
+            a.courseName,
+            liveClasses,
+          ),
+        )
+        .take(10)
+        .toList();
+    final batches = attendanceController.batches
+        .where(
+          (b) => _matchesCurrentClasses(
+            b.classGroupId,
+            b.courseName,
+            liveClasses,
+          ),
+        )
+        .toList();
     return AppSurfaceCard(
       padding: const EdgeInsets.all(18),
       radius: 20,
@@ -1154,12 +1233,101 @@ class DashboardView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: () => Get.to(() => const AttendanceReportView()),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColor.primaryOrange,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  backgroundColor: AppColor.primaryOrangeLight,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.bar_chart_rounded, size: 16),
+                label: const Text(
+                  'View Report',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
             ],
           ),
+          if (batches.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Export PDF:',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.subtitleColor,
+                  ),
+                ),
+                ...batches.map(
+                  (b) => Builder(
+                    builder: (btnCtx) => InkWell(
+                      onTap: () => AttendanceReportView.exportBatchPdf(
+                        btnCtx,
+                        btnCtx,
+                        attendanceController,
+                        b.classGroupId,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.backgroundColor,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColor.borderColor),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.picture_as_pdf_rounded,
+                              size: 13,
+                              color: AppColor.primaryOrange,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              b.courseName ?? b.batchName ?? 'Report',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.darkNavy,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           const Divider(height: 1, color: AppColor.borderColor),
           const SizedBox(height: 10),
-          ...records.map((att) => _buildAttendanceRow(att, attendanceController)),
+          if (records.isEmpty)
+            const Text(
+              'No session history recorded yet.',
+              style: TextStyle(fontSize: 12.5, color: AppColor.subtitleColor),
+            )
+          else
+            ...records.map(
+              (att) => _buildAttendanceRow(att, attendanceController),
+            ),
         ],
       ),
     );
@@ -1216,11 +1384,7 @@ class DashboardView extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.circle,
-                        size: 7,
-                        color: AppColor.successGreen,
-                      ),
+                      Icon(Icons.circle, size: 7, color: AppColor.successGreen),
                       SizedBox(width: 4),
                       Text(
                         'In Class',
@@ -1436,7 +1600,10 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     if (!now.isBefore(start) && now.isBefore(end)) {
-      if (!_isLiveNow || _isEnded || !_canJoinNow || _countdownText != 'Class Started') {
+      if (!_isLiveNow ||
+          _isEnded ||
+          !_canJoinNow ||
+          _countdownText != 'Class Started') {
         setState(() {
           _isLiveNow = true;
           _isEnded = false;
@@ -1449,7 +1616,10 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     }
 
     if (!now.isBefore(end)) {
-      if (_isLiveNow || !_isEnded || _canJoinNow || _countdownText != 'Class Ended') {
+      if (_isLiveNow ||
+          !_isEnded ||
+          _canJoinNow ||
+          _countdownText != 'Class Ended') {
         setState(() {
           _isLiveNow = false;
           _isEnded = true;
@@ -1470,8 +1640,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
         ? 'Starts in  ${d}d ${h}h ${m}m ${s}s'
         : 'Starts in  ${h}h ${m}m ${s}s';
 
-    final opensAt = widget.data.joinOpensAt ??
-        start.subtract(const Duration(minutes: 15));
+    final opensAt =
+        widget.data.joinOpensAt ?? start.subtract(const Duration(minutes: 15));
     final opensLabel = _formatTime12h(opensAt);
     final isJoined = widget.activeSession != null || widget.data.isJoined;
     final allowed = isJoined || !now.isBefore(opensAt);
@@ -1485,8 +1655,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
       nextJoinRem = jd > 0
           ? '${jd}d ${jhRaw}h ${jm}m'
           : jhRaw > 0
-              ? '${jhRaw}h ${jm}m ${js}s'
-              : '${jm}m ${js}s';
+          ? '${jhRaw}h ${jm}m ${js}s'
+          : '${jm}m ${js}s';
     }
 
     if (_isLiveNow ||
@@ -1553,18 +1723,19 @@ class _LiveClassCardState extends State<_LiveClassCard> {
     final hasMeet = (data.meetLink?.trim().isNotEmpty ?? false);
 
     final isJoined = widget.activeSession != null || data.isJoined;
-    final canPressJoin = hasMeet && (_canJoinNow || isJoined || (data.canJoin ?? false));
+    final canPressJoin =
+        hasMeet && (_canJoinNow || isJoined || (data.canJoin ?? false));
     final joinLabel = !hasMeet
         ? 'Join Google Meet'
         : _isEnded
-            ? 'Google Meet · Class Ended'
-            : !canPressJoin && _joinRemainingText != null
-                ? (_opensAtLabel != null
-                    ? 'Join Google Meet · $_opensAtLabel NPT ($_joinRemainingText)'
-                    : 'Join Google Meet · $_joinRemainingText')
-                : isJoined
-                    ? 'Rejoin Google Meet'
-                    : 'Join Google Meet';
+        ? 'Google Meet · Class Ended'
+        : !canPressJoin && _joinRemainingText != null
+        ? (_opensAtLabel != null
+              ? 'Join Google Meet · $_opensAtLabel NPT ($_joinRemainingText)'
+              : 'Join Google Meet · $_joinRemainingText')
+        : isJoined
+        ? 'Rejoin Google Meet'
+        : 'Join Google Meet';
 
     return Container(
       clipBehavior: Clip.hardEdge,
@@ -1809,8 +1980,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                           !hasMeet
                               ? Icons.videocam_off_rounded
                               : !canPressJoin
-                                  ? Icons.lock_rounded
-                                  : Icons.videocam_rounded,
+                              ? Icons.lock_rounded
+                              : Icons.videocam_rounded,
                           size: 16,
                         ),
                         label: FittedBox(

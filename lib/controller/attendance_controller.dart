@@ -8,8 +8,14 @@ import 'package:get/get.dart';
 class AttendanceController extends GetxController {
   var isLoading = false.obs;
   var isActionLoading = false.obs;
+  var isReportLoading = false.obs;
   var activeSessions = <StudentAttendance>[].obs;
   var history = <StudentAttendance>[].obs;
+  var batches = <AttendanceBatchSummary>[].obs;
+  var totalMinutes = 0.obs;
+  var totalSessions = 0.obs;
+  var qualifiedBatches = 0.obs;
+  var currentReport = Rxn<AttendanceBatchSummary>();
 
   @override
   void onInit() {
@@ -28,6 +34,10 @@ class AttendanceController extends GetxController {
         if (parsed.success) {
           activeSessions.value = parsed.activeSessions;
           history.value = parsed.history;
+          batches.value = parsed.batches;
+          totalMinutes.value = parsed.totalMinutes;
+          totalSessions.value = parsed.totalSessions;
+          qualifiedBatches.value = parsed.qualifiedBatches;
         }
       }
     } catch (e) {
@@ -35,6 +45,32 @@ class AttendanceController extends GetxController {
     } finally {
       isLoading(false);
     }
+  }
+
+  Future<AttendanceBatchSummary?> fetchAttendanceReport(
+    int classGroupId,
+  ) async {
+    try {
+      isReportLoading(true);
+      final response = await AttendanceService.fetchAttendanceReport(
+        classGroupId,
+      );
+      if (response.data is Map && response.data['success'] == true) {
+        final raw = response.data['report'];
+        if (raw is Map) {
+          final parsed = AttendanceBatchSummary.fromJson(
+            Map<String, dynamic>.from(raw),
+          );
+          currentReport.value = parsed;
+          return parsed;
+        }
+      }
+    } catch (e) {
+      debugPrint('Fetch attendance report error: $e');
+    } finally {
+      isReportLoading(false);
+    }
+    return null;
   }
 
   StudentAttendance? activeSessionFor({
