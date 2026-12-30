@@ -6,9 +6,11 @@ import 'package:codeit/controller/auth_controller.dart';
 import 'package:codeit/controller/certificate_controller.dart';
 import 'package:codeit/controller/course_controller.dart';
 import 'package:codeit/controller/googlemeet_controller.dart';
+import 'package:codeit/controller/notice_controller.dart';
 import 'package:codeit/controller/storage_controller.dart';
 import 'package:codeit/model/attendance_model.dart';
 import 'package:codeit/model/googlemeet_model.dart';
+import 'package:codeit/model/notice_model.dart';
 import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/app_strings.dart';
@@ -30,6 +32,7 @@ class DashboardView extends StatelessWidget {
     final certificateController = Get.find<CertificateController>();
     final googleMeetController = Get.put(GoogleMeetController());
     final attendanceController = Get.put(AttendanceController());
+    final noticeController = Get.put(NoticeController());
     final box = GetStorage();
     final biometricSupport = box.read("biometricSupport");
 
@@ -90,7 +93,7 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                "v5.0.7",
+                "v5.0.8",
                 style: TextStyle(
                   color: AppColor.primaryOrange,
                   fontSize: 11,
@@ -149,6 +152,7 @@ class DashboardView extends StatelessWidget {
                     googleMeetController.getLiveClasses(),
                     certificateController.getCertificated(),
                     attendanceController.fetchAttendance(),
+                    noticeController.fetchNotices(),
                   ]);
                 },
                 child: SingleChildScrollView(
@@ -160,53 +164,17 @@ class DashboardView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (noticeController.notices.isNotEmpty) ...[
+                            _buildNoticesSection(noticeController.notices),
+                            const SizedBox(height: 16),
+                          ],
+
                           // Vibrant Gradient Hero Banner
                           _buildHeroBanner(firstName),
-                          const SizedBox(height: 18),
 
-                          // Colorful Quick Actions Strip
-                          _buildQuickActions(courseController),
-                          const SizedBox(height: 18),
-
-                          // Vibrant Gradient Bento Stat Cards
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildGradientStatCard(
-                                  icon: Icons.menu_book_rounded,
-                                  colors: const [
-                                    AppColor.darkNavy,
-                                    Color(0xFF334155),
-                                  ],
-                                  shadowColor: AppColor.darkNavy,
-                                  title: 'Active Courses',
-                                  value:
-                                      '${courseController.activeCourses.value}',
-                                  onTap: () => Get.toNamed(AppRoutes.mycourse),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _buildGradientStatCard(
-                                  icon: Icons.workspace_premium_rounded,
-                                  colors: const [
-                                    Color(0xFFE86346),
-                                    AppColor.primaryOrangeDark,
-                                  ],
-                                  shadowColor: AppColor.primaryOrange,
-                                  title: 'Certificates',
-                                  value:
-                                      '${certificateController.certificates.value.data.length}',
-                                  onTap: () =>
-                                      Get.toNamed(AppRoutes.certificates),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          // Live Classes Section
+                          // Live Classes Section (Top Action Priority)
                           if (googleMeetController.liveClasses.isNotEmpty) ...[
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 20),
                             Row(
                               children: [
                                 const Text(
@@ -287,6 +255,47 @@ class DashboardView extends StatelessWidget {
                               },
                             ),
                           ],
+                          const SizedBox(height: 18),
+
+                          // Colorful Quick Actions Strip
+                          _buildQuickActions(courseController),
+                          const SizedBox(height: 18),
+
+                          // Vibrant Gradient Bento Stat Cards
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildGradientStatCard(
+                                  icon: Icons.menu_book_rounded,
+                                  colors: const [
+                                    AppColor.darkNavy,
+                                    Color(0xFF334155),
+                                  ],
+                                  shadowColor: AppColor.darkNavy,
+                                  title: 'Active Courses',
+                                  value:
+                                      '${courseController.activeCourses.value}',
+                                  onTap: () => Get.toNamed(AppRoutes.mycourse),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildGradientStatCard(
+                                  icon: Icons.workspace_premium_rounded,
+                                  colors: const [
+                                    Color(0xFFE86346),
+                                    AppColor.primaryOrangeDark,
+                                  ],
+                                  shadowColor: AppColor.primaryOrange,
+                                  title: 'Certificates',
+                                  value:
+                                      '${certificateController.certificates.value.data.length}',
+                                  onTap: () =>
+                                      Get.toNamed(AppRoutes.certificates),
+                                ),
+                              ),
+                            ],
+                          ),
 
                           const SizedBox(height: 24),
 
@@ -422,6 +431,155 @@ class DashboardView extends StatelessWidget {
     });
   }
 
+  String _formatNoticeDate(DateTime dt) {
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${weekdays[dt.weekday - 1]}, ${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
+  Widget _buildNoticesSection(List<StudentNotice> notices) {
+    return Column(
+      children: notices.map((notice) {
+        final isCancel = notice.isCancel;
+        final bg = isCancel ? const Color(0xFFFFF1F2) : const Color(0xFFFFFBEB);
+        final border = isCancel
+            ? const Color(0xFFFECDD3)
+            : const Color(0xFFFDE68A);
+        final iconBg = isCancel
+            ? const Color(0xFFFFE4E6)
+            : const Color(0xFFFEF3C7);
+        final iconFg = isCancel
+            ? const Color(0xFFE11D48)
+            : const Color(0xFFB45309);
+        final titleFg = isCancel
+            ? const Color(0xFF881337)
+            : const Color(0xFF78350F);
+        final bodyFg = isCancel
+            ? const Color(0xFF9F1239)
+            : const Color(0xFF92400E);
+        final pillFg = isCancel
+            ? const Color(0xFFBE123C)
+            : const Color(0xFF92400E);
+        final batchLabel = (notice.courseName?.trim().isNotEmpty ?? false)
+            ? notice.courseName!.trim()
+            : (notice.batchName?.trim() ?? '');
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isCancel ? Icons.event_busy_rounded : Icons.campaign_rounded,
+                  color: iconFg,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          notice.title,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: titleFg,
+                          ),
+                        ),
+                        if (batchLabel.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: iconBg,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              batchLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: pillFg,
+                              ),
+                            ),
+                          ),
+                        if (notice.noticeDate != null)
+                          Text(
+                            _formatNoticeDate(notice.noticeDate!),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.subtitleColor,
+                            ),
+                          ),
+                        if (notice.nepaliDate != null &&
+                            notice.nepaliDate!.isNotEmpty)
+                          Text(
+                            '(${notice.nepaliDate!})',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: pillFg,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (notice.message.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        notice.message.trim(),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: bodyFg,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   Widget _buildHeroBanner(String firstName) {
     return Container(
       width: double.infinity,
@@ -515,23 +673,6 @@ class DashboardView extends StatelessWidget {
                     fontSize: 13,
                     color: Colors.white.withValues(alpha: 0.88),
                     height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                ElevatedButton.icon(
-                  onPressed: () => Get.toNamed(AppRoutes.upcoming),
-                  icon: const Icon(Icons.explore_rounded, size: 18),
-                  label: const Text("Explore Upcoming Classes"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColor.primaryOrangeDark,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
                   ),
                 ),
               ],
@@ -1144,25 +1285,16 @@ class DashboardView extends StatelessWidget {
     List<Datum> liveClasses,
   ) {
     return attendanceController.history.any(
-          (a) => _matchesCurrentClasses(
-            a.classGroupId,
-            a.courseName,
-            liveClasses,
-          ),
+          (a) =>
+              _matchesCurrentClasses(a.classGroupId, a.courseName, liveClasses),
         ) ||
         attendanceController.batches.any(
-          (b) => _matchesCurrentClasses(
-            b.classGroupId,
-            b.courseName,
-            liveClasses,
-          ),
+          (b) =>
+              _matchesCurrentClasses(b.classGroupId, b.courseName, liveClasses),
         ) ||
         attendanceController.activeSessions.any(
-          (a) => _matchesCurrentClasses(
-            a.classGroupId,
-            a.courseName,
-            liveClasses,
-          ),
+          (a) =>
+              _matchesCurrentClasses(a.classGroupId, a.courseName, liveClasses),
         );
   }
 
@@ -1172,21 +1304,15 @@ class DashboardView extends StatelessWidget {
   ) {
     final records = attendanceController.history
         .where(
-          (a) => _matchesCurrentClasses(
-            a.classGroupId,
-            a.courseName,
-            liveClasses,
-          ),
+          (a) =>
+              _matchesCurrentClasses(a.classGroupId, a.courseName, liveClasses),
         )
         .take(10)
         .toList();
     final batches = attendanceController.batches
         .where(
-          (b) => _matchesCurrentClasses(
-            b.classGroupId,
-            b.courseName,
-            liveClasses,
-          ),
+          (b) =>
+              _matchesCurrentClasses(b.classGroupId, b.courseName, liveClasses),
         )
         .toList();
     return AppSurfaceCard(
@@ -1741,13 +1867,13 @@ class _LiveClassCardState extends State<_LiveClassCard> {
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         color: const Color(0xFF0B1324),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         boxShadow: [
           BoxShadow(
-            color: AppColor.darkNavy.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: AppColor.darkNavy.withValues(alpha: 0.22),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -1757,8 +1883,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
             right: -36,
             top: -36,
             child: Container(
-              width: 140,
-              height: 140,
+              width: 120,
+              height: 120,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColor.primaryOrange.withValues(alpha: 0.16),
@@ -1766,7 +1892,7 @@ class _LiveClassCardState extends State<_LiveClassCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1776,8 +1902,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5,
+                        horizontal: 9,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1E293B),
@@ -1791,15 +1917,15 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                         children: [
                           Icon(
                             Icons.video_call_rounded,
-                            size: 15,
+                            size: 14,
                             color: Color(0xFF34A853),
                           ),
-                          SizedBox(width: 6),
+                          SizedBox(width: 5),
                           Text(
                             'Google Meet Live',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 11.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1810,8 +1936,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 5,
+                          horizontal: 9,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
                           color: const Color(
@@ -1829,10 +1955,10 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                           children: [
                             const Icon(
                               Icons.access_time_rounded,
-                              size: 13.5,
+                              size: 13,
                               color: Color(0xFF6EE7B7),
                             ),
-                            const SizedBox(width: 5),
+                            const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 data.classTime ?? 'N/A',
@@ -1840,7 +1966,7 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFFA7F3D0),
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -1851,111 +1977,111 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
 
                 // Course Title
                 Text(
                   courseName,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
-                    height: 1.25,
+                    height: 1.2,
                     letterSpacing: -0.3,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
-                // Mentor Name
-                Row(
+                // Mentor + Countdown Pill (shared wrapping row for compactness)
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.cast_for_education_rounded,
-                      size: 16,
-                      color: AppColor.primaryOrange,
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        data.mentorName ?? 'Mentor',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.78),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.cast_for_education_rounded,
+                          size: 14.5,
+                          color: AppColor.primaryOrange,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-
-                // Countdown / Status Pill
-                if (_countdownText != null) ...[
-                  const SizedBox(height: 14),
-                  Builder(
-                    builder: (context) {
-                      final Color accent = _isLiveNow
-                          ? AppColor.successGreen
-                          : _isEnded
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFFF59E0B);
-                      final Color textColor = _isLiveNow
-                          ? const Color(0xFFA7F3D0)
-                          : _isEnded
-                          ? Colors.white70
-                          : const Color(0xFFFDE68A);
-                      final IconData statusIcon = _isLiveNow
-                          ? Icons.sensors_rounded
-                          : _isEnded
-                          ? Icons.check_circle_outline_rounded
-                          : Icons.hourglass_bottom_rounded;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.4),
+                        const SizedBox(width: 5),
+                        Text(
+                          data.mentorName ?? 'Mentor',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withValues(alpha: 0.8),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(statusIcon, size: 14, color: textColor),
-                            const SizedBox(width: 6),
-                            Text(
-                              _countdownText!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
+                      ],
+                    ),
+                    if (_countdownText != null)
+                      Builder(
+                        builder: (context) {
+                          final Color accent = _isLiveNow
+                              ? AppColor.successGreen
+                              : _isEnded
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFFF59E0B);
+                          final Color textColor = _isLiveNow
+                              ? const Color(0xFFA7F3D0)
+                              : _isEnded
+                              ? Colors.white70
+                              : const Color(0xFFFDE68A);
+                          final IconData statusIcon = _isLiveNow
+                              ? Icons.sensors_rounded
+                              : _isEnded
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.hourglass_bottom_rounded;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.4),
                               ),
                             ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 16),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(statusIcon, size: 13, color: textColor),
+                                const SizedBox(width: 5),
+                                Text(
+                                  _countdownText!,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 11),
                 Divider(
                   height: 1,
                   thickness: 1,
                   color: Colors.white.withValues(alpha: 0.1),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 // Bottom Action Row(s): Join Google Meet + End Class + Group + Video Count
                 Builder(
                   builder: (context) {
                     final joinButton = SizedBox(
-                      height: 44,
+                      height: 40,
                       child: ElevatedButton.icon(
                         onPressed: canPressJoin ? widget.onJoin : null,
                         style: ElevatedButton.styleFrom(
@@ -1964,8 +2090,8 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                           disabledBackgroundColor: const Color(0xFF1E293B),
                           disabledForegroundColor: Colors.white70,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 40),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           side: !canPressJoin
                               ? BorderSide(
@@ -1973,7 +2099,7 @@ class _LiveClassCardState extends State<_LiveClassCard> {
                                 )
                               : BorderSide.none,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(11),
                           ),
                         ),
                         icon: Icon(
