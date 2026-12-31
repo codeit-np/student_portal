@@ -18,6 +18,7 @@ import 'package:codeit/utils/helper.dart';
 import 'package:codeit/views/ask_mentor_view.dart';
 import 'package:codeit/views/attendance_report_view.dart';
 import 'package:codeit/views/intern_room_view.dart';
+import 'package:codeit/views/interview_prep_view.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -1180,116 +1181,128 @@ class DashboardView extends StatelessWidget {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+                  _buildDrawerSectionLabel('LEARNING'),
                   _buildDrawerItem(
                     icon: Icons.dashboard_rounded,
                     title: 'Dashboard',
-              selected: true,
-              onTap: () => Get.back(),
-            ),
-            _buildDrawerItem(
-              icon: Icons.menu_book_rounded,
-              title: 'My Courses',
-              onTap: () {
-                Get.back();
-                courseController.getCourses();
-                Get.toNamed(AppRoutes.mycourse);
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.explore_rounded,
-              title: 'Upcoming Classes',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.upcoming);
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.workspace_premium_rounded,
-              title: 'Certificates',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.certificates);
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.receipt_long_rounded,
-              title: 'Payment Receipts',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.receipts);
-              },
-            ),
-            const Divider(color: Colors.white12),
-            _buildDrawerItem(
-              icon: Icons.description_outlined,
-              title: 'Terms & Conditions',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.terms);
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.fact_check_rounded,
-              title: 'My Attendance',
-              onTap: () {
-                Get.back();
-                Get.to(() => const AttendanceReportView());
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.forum_rounded,
-              title: 'Ask Mentor',
-              onTap: () {
-                Get.back();
-                Get.to(() => const AskMentorView());
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.workspaces_rounded,
-              title: 'Intern Room',
-              onTap: () {
-                Get.back();
-                Get.to(() => const InternRoomView());
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.lock_outline_rounded,
-              title: 'Change Password',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.resetPassword);
-              },
-            ),
-            _buildDrawerItem(
-              icon: Icons.delete_outline_rounded,
-              title: 'Delete Account',
-              onTap: () {
-                Get.back();
-                Get.toNamed(AppRoutes.deleteaccount);
-              },
-            ),
-            if (biometricSupport == true)
-              Obx(
-                () => SwitchListTile(
-                  activeThumbColor: AppColor.primaryOrange,
-                  title: const Text(
-                    "Biometric Login",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    selected: true,
+                    onTap: () => Get.back(),
                   ),
-                  value: authController.biometric.value,
-                  onChanged: (bool value) {
-                    if (value) {
-                      authController.enableBiomatric();
-                    } else {
-                      authController.disableBiomatric();
-                    }
-                  },
-                  secondary: const Icon(
-                    Icons.fingerprint_rounded,
-                    color: Colors.white70,
+                  _buildDrawerItem(
+                    icon: Icons.menu_book_rounded,
+                    title: 'My Courses',
+                    onTap: () {
+                      Get.back();
+                      courseController.getCourses();
+                      Get.toNamed(AppRoutes.mycourse);
+                    },
                   ),
-                ),
-              ),
+                  _buildDrawerItem(
+                    icon: Icons.fact_check_rounded,
+                    title: 'My Attendance',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const AttendanceReportView());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.forum_rounded,
+                    title: 'Ask Mentor',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const AskMentorView());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.workspaces_rounded,
+                    title: 'Intern Room',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const InternRoomView());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.quiz_rounded,
+                    title: 'Interview Prep',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const InterviewPrepView());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.explore_rounded,
+                    title: 'Upcoming Classes',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.upcoming);
+                    },
+                  ),
+                  const Divider(color: Colors.white12, height: 20),
+                  _buildDrawerSectionLabel('RECORDS'),
+                  _buildDrawerItem(
+                    icon: Icons.workspace_premium_rounded,
+                    title: 'Certificates',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.certificates);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.receipt_long_rounded,
+                    title: 'Payment Receipts',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.receipts);
+                    },
+                  ),
+                  const Divider(color: Colors.white12, height: 20),
+                  _buildDrawerSectionLabel('ACCOUNT & SETTINGS'),
+                  _buildDrawerItem(
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Change Password',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.resetPassword);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.description_outlined,
+                    title: 'Terms & Conditions',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.terms);
+                    },
+                  ),
+                  if (biometricSupport == true)
+                    Obx(
+                      () => SwitchListTile(
+                        activeThumbColor: AppColor.primaryOrange,
+                        title: const Text(
+                          "Biometric Login",
+                          style: TextStyle(color: Colors.white, fontSize: 14),
+                        ),
+                        value: authController.biometric.value,
+                        onChanged: (bool value) {
+                          if (value) {
+                            authController.enableBiomatric();
+                          } else {
+                            authController.disableBiomatric();
+                          }
+                        },
+                        secondary: const Icon(
+                          Icons.fingerprint_rounded,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                  _buildDrawerItem(
+                    icon: Icons.delete_outline_rounded,
+                    title: 'Delete Account',
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(AppRoutes.deleteaccount);
+                    },
+                  ),
                 ],
               ),
             ),
@@ -1315,6 +1328,21 @@ class DashboardView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawerSectionLabel(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 16, 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white38,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.0,
         ),
       ),
     );

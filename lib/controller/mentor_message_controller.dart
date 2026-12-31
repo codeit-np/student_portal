@@ -16,8 +16,10 @@ class MentorMessageController extends GetxController {
   var messages = <MentorMessageItem>[].obs;
   var selectedGroupId = RxnInt();
   var mentorStatus = 'offline'.obs;
+  var errorMessage = RxnString();
 
   Timer? _pollTimer;
+  bool _isPolling = false;
 
   MentorBatchGroup? get selectedGroup {
     final id = selectedGroupId.value;
@@ -33,7 +35,7 @@ class MentorMessageController extends GetxController {
     super.onInit();
     fetchMessages();
     _pollTimer = Timer.periodic(
-      const Duration(seconds: 6),
+      const Duration(seconds: 3),
       (_) => fetchMessages(silent: true),
     );
   }
@@ -45,14 +47,21 @@ class MentorMessageController extends GetxController {
   }
 
   Future<void> fetchMessages({bool silent = false}) async {
+    if (silent && _isPolling) return;
+    _isPolling = true;
     try {
-      if (!silent) isLoading(true);
+      if (!silent) {
+        isLoading(true);
+        errorMessage.value = null;
+      }
       final response = await MentorMessageService.fetchMessages(
         classGroupId: selectedGroupId.value,
       );
       if (response.data is Map) {
-        final parsed = MentorMessagesResponse.fromJson(
-          Map<String, dynamic>.from(response.data as Map),
+        final rawMap = Map<String, dynamic>.from(response.data as Map);
+        final parsed = MentorMessagesResponse.fromJson(rawMap);
+        debugPrint(
+          'MentorMessages API: keys=${rawMap.keys.toList()}, selected=${parsed.selectedGroupId}, groups=${parsed.classGroups.length}, msgs=${parsed.messages.length}',
         );
         var resolvedGroups = parsed.classGroups;
         if (resolvedGroups.isEmpty &&
@@ -76,8 +85,10 @@ class MentorMessageController extends GetxController {
         }
 
         classGroups.value = resolvedGroups;
-        messages.value = parsed.messages;
-        mentorStatus.value = parsed.mentorStatus;
+        if (parsed.messages.isNotEmpty || !silent || messages.isEmpty) {
+          messages.value = parsed.messages;
+        }
+        errorMessage.value = null;
         if (selectedGroupId.value == null) {
           if (parsed.selectedGroupId != null) {
             selectedGroupId.value = parsed.selectedGroupId;
@@ -88,18 +99,22 @@ class MentorMessageController extends GetxController {
             }
           }
         }
+        mentorStatus.value = selectedGroup?.mentorStatus ?? parsed.mentorStatus;
       }
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Fetch mentor messages error: $e\n$st');
       if (!silent) {
-        debugPrint('Fetch mentor messages error: $e');
+        errorMessage.value = 'Could not load messages. Pull to retry.';
       }
     } finally {
+      _isPolling = false;
       if (!silent) isLoading(false);
     }
   }
 
   Future<void> selectGroup(int groupId) async {
     selectedGroupId.value = groupId;
+    messages.clear();
     await fetchMessages();
   }
 
@@ -125,12 +140,33 @@ class MentorMessageController extends GetxController {
         message: trimmed,
         attachment: attachment,
       );
+      messages.add(
+        MentorMessageItem(
+          id: 0,
+          senderType: 'student',
+          senderName: 'You',
+          message: trimmed,
+          attachmentUrl: null,
+          time: 'Just now',
+        ),
+      );
       await fetchMessages(silent: true);
       return true;
     } on DioException catch (e) {
-      final msg = (e.response?.data is Map)
-          ? e.response?.data['message']?.toString()
-          : null;
+      debugPrint(
+        'Send mentor message DioException (${e.response?.statusCode}): ${e.response?.data}',
+      );
+      String? msg;
+      final data = e.response?.data;
+      if (data is Map) {
+        msg = data['message']?.toString();
+        if ((msg == null || msg.isEmpty) && data['errors'] is Map) {
+          final errs = (data['errors'] as Map).values.first;
+          if (errs is List && errs.isNotEmpty) {
+            msg = errs.first?.toString();
+          }
+        }
+      }
       CustomDialogs.quickError(
         message: msg?.isNotEmpty == true ? msg! : 'Failed to send message.',
       );

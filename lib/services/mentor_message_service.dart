@@ -14,8 +14,7 @@ class MentorMessageService {
     return DioConnection.dio.get(
       'mentor-messages',
       queryParameters: {
-        'poll': 1,
-        'class_group': ?classGroupId,
+        'class_group_id': ?classGroupId,
       },
       options: _authOptions(),
     );
@@ -26,19 +25,30 @@ class MentorMessageService {
     required String message,
     File? attachment,
   }) async {
+    final token = StorageController().getToken();
+    if (attachment == null) {
+      return DioConnection.dio.post(
+        'mentor-messages/$classGroupId',
+        data: {'message': message},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    }
+
     final formData = FormData.fromMap({
       'message': message,
-      if (attachment != null)
-        'attachment': await MultipartFile.fromFile(
-          attachment.path,
-          filename: attachment.path.split('/').last,
-        ),
+      'attachment': await MultipartFile.fromFile(
+        attachment.path,
+        filename: attachment.path.split('/').last,
+      ),
     });
 
     return DioConnection.dio.post(
       'mentor-messages/$classGroupId',
       data: formData,
-      options: _authOptions(),
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        contentType: 'multipart/form-data',
+      ),
     );
   }
 }

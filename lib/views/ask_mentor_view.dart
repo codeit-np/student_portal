@@ -30,6 +30,8 @@ class _AskMentorViewState extends State<AskMentorView> {
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
   File? _selectedAttachment;
+  Worker? _messagesWorker;
+  int _lastMessageCount = 0;
 
   @override
   void initState() {
@@ -39,10 +41,17 @@ class _AskMentorViewState extends State<AskMentorView> {
       _controller.selectedGroupId.value = widget.initialClassGroupId;
       _controller.fetchMessages();
     }
+    _messagesWorker = ever<List<MentorMessageItem>>(_controller.messages, (list) {
+      if (mounted && list.length > _lastMessageCount) {
+        _scrollToBottom();
+      }
+      _lastMessageCount = list.length;
+    });
   }
 
   @override
   void dispose() {
+    _messagesWorker?.dispose();
     _textController.dispose();
     _scrollController.dispose();
     Get.delete<MentorMessageController>();
@@ -285,6 +294,39 @@ class _AskMentorViewState extends State<AskMentorView> {
               ),
             ),
             Container(height: 1, color: AppColor.borderColor),
+            if (_controller.errorMessage.value != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                color: const Color(0xFFFEF2F2),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 16,
+                      color: AppColor.errorRed,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _controller.errorMessage.value!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColor.errorRed,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _controller.fetchMessages(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
 
             // Messages Thread
             Expanded(

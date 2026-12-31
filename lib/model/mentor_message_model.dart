@@ -46,14 +46,48 @@ class MentorMessageItem {
 
   bool get isStudent => senderType == 'student';
 
+  static String _formatCreatedAt(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return raw;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final m = months[dt.month - 1];
+    final d = dt.day.toString().padLeft(2, '0');
+    final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final hStr = h12.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$m $d, $hStr:$min $period';
+  }
+
   factory MentorMessageItem.fromJson(Map<String, dynamic> json) {
+    final rawTime = json['time']?.toString();
+    final rawCreatedAt = json['created_at']?.toString();
+    final senderType = json['sender_type']?.toString() ?? 'student';
     return MentorMessageItem(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
-      senderType: json['sender_type']?.toString() ?? 'student',
-      senderName: json['sender_name']?.toString() ?? 'Mentor',
+      senderType: senderType,
+      senderName: senderType == 'student'
+          ? 'You'
+          : (json['sender_name']?.toString() ?? 'Mentor'),
       message: json['message']?.toString() ?? '',
       attachmentUrl: json['attachment_url']?.toString(),
-      time: json['time']?.toString() ?? '',
+      time: (rawTime != null && rawTime.isNotEmpty)
+          ? rawTime
+          : _formatCreatedAt(rawCreatedAt),
     );
   }
 }
@@ -72,31 +106,50 @@ class MentorMessagesResponse {
   final String mentorStatus;
 
   factory MentorMessagesResponse.fromJson(Map<String, dynamic> json) {
-    final groupsRaw = json['class_groups'];
-    final messagesRaw = json['messages'];
+    final payload = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : json;
+    final groupsRaw = payload['batches'] ?? payload['class_groups'];
+    final messagesRaw = payload['messages'];
+    final Iterable<dynamic> messageValues = messagesRaw is List
+        ? messagesRaw
+        : (messagesRaw is Map ? messagesRaw.values : const []);
+
+    final groups = groupsRaw is List
+        ? groupsRaw
+              .whereType<Map>()
+              .map(
+                (e) => MentorBatchGroup.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList()
+        : <MentorBatchGroup>[];
+
+    final selectedId = int.tryParse(
+      (payload['selected_class_group_id'] ?? payload['selected_group_id'])
+              ?.toString() ??
+          '',
+    );
+
+    String status = payload['mentorStatus']?.toString() ?? '';
+    if (status.isEmpty && groups.isNotEmpty) {
+      final matched = groups.firstWhere(
+        (g) => g.id == selectedId,
+        orElse: () => groups.first,
+      );
+      status = matched.mentorStatus;
+    }
+    if (status.isEmpty) status = 'offline';
+
     return MentorMessagesResponse(
-      selectedGroupId: int.tryParse(
-        json['selected_group_id']?.toString() ?? '',
-      ),
-      classGroups: groupsRaw is List
-          ? groupsRaw
-                .whereType<Map>()
-                .map(
-                  (e) =>
-                      MentorBatchGroup.fromJson(Map<String, dynamic>.from(e)),
-                )
-                .toList()
-          : [],
-      messages: messagesRaw is List
-          ? messagesRaw
-                .whereType<Map>()
-                .map(
-                  (e) =>
-                      MentorMessageItem.fromJson(Map<String, dynamic>.from(e)),
-                )
-                .toList()
-          : [],
-      mentorStatus: json['mentorStatus']?.toString() ?? 'offline',
+      selectedGroupId: selectedId,
+      classGroups: groups,
+      messages: messageValues
+          .whereType<Map>()
+          .map(
+            (e) => MentorMessageItem.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .toList(),
+      mentorStatus: status,
     );
   }
 }
