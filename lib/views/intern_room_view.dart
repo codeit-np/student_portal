@@ -8,6 +8,7 @@ import 'package:codeit/utils/helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:get/get.dart';
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -39,8 +40,9 @@ class _InternRoomViewState extends State<InternRoomView> {
 
   Future<void> _openPdfBytes(
     Future<Uint8List> Function() fetcher,
-    String filename,
-  ) async {
+    String filename, {
+    PdfPageFormat format = PdfPageFormat.a4,
+  }) async {
     Loader.show(context);
     try {
       final bytes = await fetcher();
@@ -52,6 +54,7 @@ class _InternRoomViewState extends State<InternRoomView> {
       await Printing.layoutPdf(
         onLayout: (_) async => bytes,
         name: filename,
+        format: format,
       );
     } catch (e) {
       Loader.hide();
@@ -145,6 +148,7 @@ class _InternRoomViewState extends State<InternRoomView> {
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: selectedType,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'Document Type',
                   border: OutlineInputBorder(
@@ -155,7 +159,11 @@ class _InternRoomViewState extends State<InternRoomView> {
                     .map(
                       (e) => DropdownMenuItem(
                         value: e.key,
-                        child: Text(e.value),
+                        child: Text(
+                          e.value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     )
                     .toList(),
@@ -232,6 +240,7 @@ class _InternRoomViewState extends State<InternRoomView> {
                 internGroupId: _controller.selectedBatchFilterId.value,
               ),
               'intern_attendance.pdf',
+              format: PdfPageFormat.a4.landscape,
             ),
           ),
         ],
@@ -390,6 +399,7 @@ class _InternRoomViewState extends State<InternRoomView> {
                         internGroupId: batch.id,
                       ),
                       'intern_attendance_${batch.id}.pdf',
+                      format: PdfPageFormat.a4.landscape,
                     ),
                     onRequestCert: () => _showRequestCertificateDialog(batch),
                   ),
