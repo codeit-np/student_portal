@@ -96,7 +96,7 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                "v5.0.8",
+                "v5.0.9",
                 style: TextStyle(
                   color: AppColor.primaryOrange,
                   fontSize: 11,
@@ -277,8 +277,9 @@ class DashboardView extends StatelessWidget {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: AppColor.primaryOrange
-                                      .withValues(alpha: 0.25),
+                                  color: AppColor.primaryOrange.withValues(
+                                    alpha: 0.25,
+                                  ),
                                 ),
                               ),
                               child: Row(
