@@ -15,7 +15,9 @@ import 'package:codeit/utils/app_color.dart';
 import 'package:codeit/utils/app_routes.dart';
 import 'package:codeit/utils/app_strings.dart';
 import 'package:codeit/utils/helper.dart';
+import 'package:codeit/views/ask_mentor_view.dart';
 import 'package:codeit/views/attendance_report_view.dart';
+import 'package:codeit/views/intern_room_view.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -259,6 +261,74 @@ class DashboardView extends StatelessWidget {
 
                           // Colorful Quick Actions Strip
                           _buildQuickActions(courseController),
+                          const SizedBox(height: 12),
+
+                          // Direct Ask Mentor Card
+                          InkWell(
+                            onTap: () => Get.to(() => const AskMentorView()),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppColor.primaryOrange
+                                      .withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryOrangeLight,
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: const Icon(
+                                      Icons.forum_rounded,
+                                      color: AppColor.primaryOrange,
+                                      size: 19,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Ask Your Mentor',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColor.darkNavy,
+                                          ),
+                                        ),
+                                        SizedBox(height: 1),
+                                        Text(
+                                          'Having a problem in class? Message your batch mentor.',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppColor.subtitleColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    size: 15,
+                                    color: AppColor.primaryOrange,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 18),
 
                           // Vibrant Gradient Bento Stat Cards
@@ -1106,9 +1176,13 @@ class DashboardView extends StatelessWidget {
               ),
             ),
             const Divider(color: Colors.white12),
-            _buildDrawerItem(
-              icon: Icons.dashboard_rounded,
-              title: 'Dashboard',
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  _buildDrawerItem(
+                    icon: Icons.dashboard_rounded,
+                    title: 'Dashboard',
               selected: true,
               onTap: () => Get.back(),
             ),
@@ -1163,6 +1237,22 @@ class DashboardView extends StatelessWidget {
               },
             ),
             _buildDrawerItem(
+              icon: Icons.forum_rounded,
+              title: 'Ask Mentor',
+              onTap: () {
+                Get.back();
+                Get.to(() => const AskMentorView());
+              },
+            ),
+            _buildDrawerItem(
+              icon: Icons.workspaces_rounded,
+              title: 'Intern Room',
+              onTap: () {
+                Get.back();
+                Get.to(() => const InternRoomView());
+              },
+            ),
+            _buildDrawerItem(
               icon: Icons.lock_outline_rounded,
               title: 'Change Password',
               onTap: () {
@@ -1200,7 +1290,9 @@ class DashboardView extends StatelessWidget {
                   ),
                 ),
               ),
-            const Spacer(),
+                ],
+              ),
+            ),
             const Divider(color: Colors.white12),
             _buildDrawerItem(
               icon: Icons.logout_rounded,
