@@ -249,7 +249,7 @@ class _AskMentorViewState extends State<AskMentorView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    height: 54,
+                    height: 60,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _controller.classGroups.length,

@@ -119,6 +119,7 @@ class InternBatch {
     this.meetLink,
     this.whatsappLink,
     this.description,
+    this.isCompleted = false,
     required this.isClockedIn,
     this.activeSession,
     required this.todayMinutes,
@@ -140,6 +141,7 @@ class InternBatch {
   final String? meetLink;
   final String? whatsappLink;
   final String? description;
+  final bool isCompleted;
   final bool isClockedIn;
   final InternActiveSession? activeSession;
   final int todayMinutes;
@@ -165,6 +167,7 @@ class InternBatch {
       meetLink: json['meet_link']?.toString(),
       whatsappLink: json['whatsapp_link']?.toString(),
       description: json['description']?.toString(),
+      isCompleted: json['is_completed'] == true,
       isClockedIn: json['is_clocked_in'] == true,
       activeSession: json['active_session'] is Map
           ? InternActiveSession.fromJson(

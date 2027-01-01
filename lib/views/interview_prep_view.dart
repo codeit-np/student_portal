@@ -152,13 +152,15 @@ class InterviewPrepView extends StatelessWidget {
               const SizedBox(height: 14),
 
               // KPI Grid
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.25,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 76,
+                ),
                 children: [
                   _kpiCard(
                     icon: Icons.quiz_rounded,

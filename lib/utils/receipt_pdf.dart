@@ -246,40 +246,12 @@ class ReceiptPdf {
                       flex: 9,
                       child: pw.Column(
                         children: [
-                          pw.Row(
-                            mainAxisAlignment:
-                                pw.MainAxisAlignment.spaceBetween,
-                            children: [
-                              pw.RichText(
-                                text: pw.TextSpan(
-                                  children: [
-                                    pw.TextSpan(
-                                      text: 'Total ',
-                                      style: pw.TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: pw.FontWeight.bold,
-                                        color: darkText,
-                                      ),
-                                    ),
-                                    const pw.TextSpan(
-                                      text: '(Incl. 13% VAT)',
-                                      style: pw.TextStyle(
-                                        fontSize: 8.5,
-                                        color: mutedText,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              pw.Text(
-                                'Rs. $formattedAmount',
-                                style: pw.TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: pw.FontWeight.bold,
-                                  color: darkText,
-                                ),
-                              ),
-                            ],
+                          _totalRow(
+                            'Total',
+                            'Rs. $formattedAmount',
+                            darkText,
+                            darkText,
+                            bold: true,
                           ),
                           pw.SizedBox(height: 7),
                           pw.Divider(

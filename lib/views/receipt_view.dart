@@ -1039,43 +1039,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 flex: 11,
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: RichText(
-                            text: const TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: 'Total ',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColor.darkNavy,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: '(Incl. 13% VAT)',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: AppColor.subtitleColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Rs. $formattedAmount',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColor.darkNavy,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _totalRow('Total', 'Rs. $formattedAmount', bold: true),
                     const SizedBox(height: 7),
                     const Divider(
                       height: 1,

@@ -19,6 +19,7 @@ import 'package:codeit/views/ask_mentor_view.dart';
 import 'package:codeit/views/attendance_report_view.dart';
 import 'package:codeit/views/intern_room_view.dart';
 import 'package:codeit/views/interview_prep_view.dart';
+import 'package:codeit/views/rewards_view.dart';
 import 'package:codeit/widgets/app_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -96,7 +97,7 @@ class DashboardView extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                "v5.0.9",
+                "v5.0.10",
                 style: TextStyle(
                   color: AppColor.primaryOrange,
                   fontSize: 11,
@@ -1254,6 +1255,14 @@ class DashboardView extends StatelessWidget {
                     onTap: () {
                       Get.back();
                       Get.toNamed(AppRoutes.receipts);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.card_giftcard_rounded,
+                    title: 'Rewards',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const RewardsView());
                     },
                   ),
                   const Divider(color: Colors.white12, height: 20),

@@ -77,9 +77,7 @@ class _InternRoomViewState extends State<InternRoomView> {
           maxLines: 3,
           decoration: InputDecoration(
             hintText: 'Optional: What did you work on today?',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
         actions: [
@@ -106,8 +104,9 @@ class _InternRoomViewState extends State<InternRoomView> {
 
   Future<void> _showRequestCertificateDialog(InternBatch batch) async {
     final docTypes = _controller.documentTypes;
-    String selectedType =
-        docTypes.keys.isNotEmpty ? docTypes.keys.first : 'completion_certificate';
+    String selectedType = docTypes.keys.isNotEmpty
+        ? docTypes.keys.first
+        : 'completion_certificate';
     final noteCtrl = TextEditingController();
 
     await showModalBottomSheet<void>(
@@ -322,13 +321,15 @@ class _InternRoomViewState extends State<InternRoomView> {
               const SizedBox(height: 14),
 
               // KPI Strip
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.25,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 76,
+                ),
                 children: [
                   _kpiCard(
                     icon: Icons.workspaces_rounded,
@@ -426,6 +427,9 @@ class _InternRoomViewState extends State<InternRoomView> {
                         docType: docType,
                       ),
                       '${docType}_${req.id}.pdf',
+                      format: docType == 'completion_certificate'
+                          ? PdfPageFormat.a4.landscape
+                          : PdfPageFormat.a4,
                     ),
                   ),
                 ),
@@ -619,16 +623,24 @@ class _InternBatchCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: batch.isClockedIn
                       ? const Color(0xFFECFDF5)
+                      : batch.isCompleted
+                      ? const Color(0xFFEEF2FF)
                       : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  batch.isClockedIn ? 'Clocked In' : 'Not Clocked In',
+                  batch.isClockedIn
+                      ? 'Clocked In'
+                      : batch.isCompleted
+                      ? 'Completed'
+                      : 'Not Clocked In',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: batch.isClockedIn
                         ? const Color(0xFF065F46)
+                        : batch.isCompleted
+                        ? const Color(0xFF3730A3)
                         : AppColor.subtitleColor,
                   ),
                 ),
@@ -675,12 +687,16 @@ class _InternBatchCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: isActionLoading
                         ? null
-                        : (batch.isClockedIn ? onClockOut : onClockIn),
+                        : (batch.isClockedIn
+                              ? onClockOut
+                              : (batch.isCompleted ? null : onClockIn)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: batch.isClockedIn
                           ? AppColor.errorRed
                           : AppColor.primaryOrange,
                       foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xFFE2E8F0),
+                      disabledForegroundColor: AppColor.subtitleColor,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -689,14 +705,24 @@ class _InternBatchCard extends StatelessWidget {
                     icon: Icon(
                       batch.isClockedIn
                           ? Icons.stop_circle_rounded
+                          : batch.isCompleted
+                          ? Icons.check_circle_outline_rounded
                           : Icons.play_circle_fill_rounded,
                       size: 17,
                     ),
-                    label: Text(
-                      batch.isClockedIn ? 'Clock Out' : 'Clock In',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        batch.isClockedIn
+                            ? 'Clock Out'
+                            : batch.isCompleted
+                            ? 'Batch Completed'
+                            : 'Clock In',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -761,7 +787,10 @@ class _InternBatchCard extends StatelessWidget {
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
                     label: const Text(
                       'Export PDF',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -784,7 +813,10 @@ class _InternBatchCard extends StatelessWidget {
                     icon: const Icon(Icons.workspace_premium_rounded, size: 15),
                     label: const Text(
                       'Request Cert',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -798,10 +830,7 @@ class _InternBatchCard extends StatelessWidget {
 }
 
 class _CertificateRequestCard extends StatelessWidget {
-  const _CertificateRequestCard({
-    required this.req,
-    required this.onDownload,
-  });
+  const _CertificateRequestCard({required this.req, required this.onDownload});
 
   final InternCertificateReq req;
   final void Function(String docType) onDownload;
@@ -813,13 +842,13 @@ class _CertificateRequestCard extends StatelessWidget {
     final fg = isApproved
         ? const Color(0xFF065F46)
         : isRejected
-            ? const Color(0xFF991B1B)
-            : const Color(0xFF92400E);
+        ? const Color(0xFF991B1B)
+        : const Color(0xFF92400E);
     final bg = isApproved
         ? const Color(0xFFECFDF5)
         : isRejected
-            ? const Color(0xFFFEF2F2)
-            : const Color(0xFFFFFBEB);
+        ? const Color(0xFFFEF2F2)
+        : const Color(0xFFFFFBEB);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -891,7 +920,11 @@ class _CertificateRequestCard extends StatelessWidget {
               children: req.downloads.keys.map((docType) {
                 final label = docType
                     .split('_')
-                    .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
+                    .map(
+                      (w) => w.isEmpty
+                          ? ''
+                          : '${w[0].toUpperCase()}${w.substring(1)}',
+                    )
                     .join(' ');
                 return OutlinedButton.icon(
                   onPressed: () => onDownload(docType),
